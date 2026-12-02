@@ -1,6 +1,6 @@
 name: dependabot-automerge
 
-# Dependabot PRs: build + test (no audio), then squash-merge and redeploy Pages.
+# Dependabot PRs: build + test, then squash-merge and redeploy Pages.
 on:
   pull_request:
 
