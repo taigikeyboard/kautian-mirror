@@ -22,5 +22,5 @@ credentials*.json
 client_secret*.json
 token*.json
 
-# fetch caches (fetch-upstream, fetch-comparisons)
+# downloaded MOE audio zip (npm run build:audio)
 .cache/

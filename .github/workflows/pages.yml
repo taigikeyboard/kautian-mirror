@@ -54,6 +54,16 @@ jobs:
       - run: npm ci
         if: steps.upstream.outputs.deploy == 'true'
 
+      # keyed on the pinned zip hash only, so script edits don't re-download 300 MB
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.upstream.outputs.deploy == 'true'
+        with:
+          path: .cache/sutiau-mp3.zip
+          key: sutiau-mp3-zip-${{ hashFiles('scripts/sutiau-mp3.sha256') }}
+
+      # audio first: build:entries flags entries whose mp3 exists in dist/audio/
+      - run: npm run build:audio
+        if: steps.upstream.outputs.deploy == 'true'
       - run: npm run build
         if: steps.upstream.outputs.deploy == 'true'
         env:

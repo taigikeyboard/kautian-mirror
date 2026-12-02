@@ -1,4 +1,4 @@
-.PHONY: all init hooks install sync-data build serve test bench package clean
+.PHONY: all init hooks install audio sync-data build serve test bench package clean
 
 all: build
 
@@ -12,6 +12,10 @@ hooks:
 
 install:
 	npm install
+
+# MOE word audio → dist/audio/ (300 MB download, cached in .cache/); run before `make build`
+audio:
+	npm run build:audio
 
 # Fetch one upstream snapshot, rebuild and test locally; no version bump or publishing.
 sync-data:

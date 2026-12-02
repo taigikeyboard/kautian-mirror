@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import {
-  buildEntries, readAudioIds, readSheets, serializeShard, shardEntries, ODS_PATH, SEARCH_INDEX_PATH,
+  buildEntries, readSheets, serializeShard, shardEntries, ODS_PATH, SEARCH_INDEX_PATH,
 } from "../scripts/build-entries.mjs";
 import { bucketOf } from "../src/data-paths.js";
 import { FLAG } from "../extension/src/search/engine.js";
@@ -29,20 +29,6 @@ const fixture = {
   義項tuì詞目反義: [header, ["100", "一", "數目。", "50", "刀仔"]],
   詞目tuì詞目近義: [header, ["1", "一", "49", "八"], ["1", "一", "49", "八"]],
 };
-
-test("buildEntries_audioIds_marksEntriesWhoseRecordingR2Serves", () => {
-  const entries = buildEntries(fixture, {}, new Set([49, 50, 999]));
-  assert.deepEqual([...entries.values()].map((e) => [e.id, e.audio]), [[1, false], [49, true], [60, false]]);
-});
-
-test("audioList_realData_coversTheOdsRecordings", () => {
-  // every id R2 serves names a recording in the ODS (羅馬字音檔檔名 <id>(1)); a list far short of
-  // the ODS means an upload is missing, not that MOE dropped recordings
-  const recorded = readSheets(ODS_PATH)["詞目"].slice(1).filter((r) => (r[5] || "").trim() === `${r[0]}(1)`).map((r) => Number(r[0]));
-  const ids = readAudioIds();
-  assert.deepEqual([...ids].filter((id) => !recorded.includes(id)), []);
-  assert.ok(ids.size >= recorded.length * 0.99, `data/audio.json: ${ids.size} of ${recorded.length} recordings served`);
-});
 
 test("buildEntries_publishedTypesOnly_skipsUnlistedSynonymEntries", () => {
   const entries = buildEntries(fixture);

@@ -2,8 +2,7 @@
 
 A clean, standalone search site for the Ministry of Education's
 [Dictionary of Frequently-Used Taiwan Taiwanese](https://sutian.moe.edu.tw/) (臺灣台語常用詞辭典).
-Search and entry pages run entirely from static files — no dependency on the official site being up
-(word audio is the one exception to "static files here": it plays from Cloudflare R2, see below).
+Search and entry pages run entirely from static files — no dependency on the official site being up.
 
 Live: <https://taigikeyboard.tw/kautian-mirror/>
 
@@ -39,6 +38,7 @@ git clone https://github.com/taigikeyboard/kautian-mirror.git
 cd kautian-mirror
 make init      # taigi-converter submodule
 make install
+make audio     # optional: MOE word mp3 → dist/audio/ (300 MB download, cached in .cache/)
 make sync-data # optional: kautian.csv + kautian.ods + word_unigrams.tsv ← taigikeyboard main
 make build     # dist/: search index, entry shards (data/entries/<id/500>.json), sitemap, app bundle;
                # extension/dist/: extension bundle
@@ -50,14 +50,9 @@ make serve     # http://127.0.0.1:8000
 `make serve` rebuilds the JS bundle on change but copies `index.html` and `styles.css` only at
 startup — restart it after editing those.
 
-`dist/` is a plain static site — deploy it to any static host. Word audio is not in it: entry
-pages play MOE's mp3 files from `https://audio.taigikeyboard.tw/kautian/<id/1000>/<id>.mp3`
-(Cloudflare R2, bytes unchanged from `sutiau-mp3.zip`; the bucket is shared with
-[community-dictionary](https://github.com/taigikeyboard/community-dictionary)). An entry gets a
-play button only when `data/audio.json` lists its id: the recordings R2 serves byte for byte, with
-the zip's SHA-256, written by `node scripts/sync-audio.mjs` (see its header for uploading a new
-zip release).
-Pushes to `main` deploy to GitHub Pages via `.github/workflows/pages.yml`.
+`dist/` is a plain static site — deploy it to any static host. Run `make audio` before
+`make build` so entry pages get play buttons; without it the site works, just silently.
+Pushes to `main` deploy to GitHub Pages via `.github/workflows/pages.yml` (with audio).
 
 `extension/kautian.csv` and `extension/kautian.ods` are copies of the cleaned data in
 [taigikeyboard](https://github.com/taigikeyboard/taigikeyboard) (`dictionary/sources/official/kautian/data/`).
