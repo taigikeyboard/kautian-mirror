@@ -52,7 +52,11 @@ startup — restart it after editing those.
 
 `dist/` is a plain static site — deploy it to any static host. Run `make audio` before
 `make build` so entry pages get play buttons; without it the site works, just silently.
-Pushes to `main` deploy to GitHub Pages via `.github/workflows/pages.yml` (with audio).
+Pushes to `main` deploy to GitHub Pages via `.github/workflows/pages.yml` (with audio). The daily
+scheduled run also redeploys when MOE's `sutiau-mp3.zip` changes content (compared by its central
+directory, so a re-upload of the same files does not count), so new recordings get play buttons
+without a code change. Only that scheduled check needs MOE online; pushes build from the cached zip
+when MOE is unreachable.
 
 `extension/kautian.csv` and `extension/kautian.ods` are copies of the cleaned data in
 [taigikeyboard](https://github.com/taigikeyboard/taigikeyboard) (`dictionary/sources/official/kautian/data/`).

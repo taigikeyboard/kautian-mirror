@@ -2,10 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
-  buildEntries, readSheets, serializeShard, shardEntries, ODS_PATH, SEARCH_INDEX_PATH,
+  buildEntries, readSheets, serializeShard, shardEntries, ODS_PATH, ROOT, SEARCH_INDEX_PATH,
 } from "../scripts/build-entries.mjs";
-import { bucketOf } from "../src/data-paths.js";
+import { audioPath, bucketOf } from "../src/data-paths.js";
 import { FLAG } from "../extension/src/search/engine.js";
 import { parseComparisons } from "../scripts/fetch-comparisons.mjs";
 
@@ -29,6 +30,14 @@ const fixture = {
   義項tuì詞目反義: [header, ["100", "一", "數目。", "50", "刀仔"]],
   詞目tuì詞目近義: [header, ["1", "一", "49", "八"], ["1", "一", "49", "八"]],
 };
+
+// MOE's zip holds a file for every 羅馬字音檔檔名 cell; a much smaller dist/audio means a broken or
+// partial release, which must not deploy with most play buttons gone
+test("fullData_audio_coversTheOdsRecordings", { skip: !existsSync(join(ROOT, "dist/audio")) && "run `npm run build:audio` first" }, () => {
+  const recorded = readSheets(ODS_PATH)["詞目"].slice(1).filter((r) => (r[5] || "").trim() === `${r[0]}(1)`);
+  const missing = recorded.filter((r) => !existsSync(join(ROOT, "dist", audioPath(Number(r[0])))));
+  assert.ok(missing.length <= recorded.length * 0.01, `dist/audio lacks ${missing.length} of ${recorded.length} recordings, first ${missing[0]?.[0]}`);
+});
 
 test("buildEntries_publishedTypesOnly_skipsUnlistedSynonymEntries", () => {
   const entries = buildEntries(fixture);

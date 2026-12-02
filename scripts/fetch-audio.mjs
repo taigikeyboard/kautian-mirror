@@ -1,52 +1,51 @@
 // MOE sutiau-mp3.zip → dist/audio/<id/1000>/<id>.mp3 (word audio, bytes unchanged: CC BY-ND)
 // Not part of `npm run build` (300 MB download); run before build:entries so entries get `audio`.
-// Needs curl + unzip on PATH. The zip is cached in .cache/ and checked against a pinned SHA-256.
-import { createHash } from "node:crypto";
+// Follows MOE's current release: the zip's identity (its size and central directory, see
+// fetch-upstream.mjs) decides whether the cached copy in .cache/ is still current. Integrity comes
+// from TLS (no -k) and a CRC check of every member. When MOE cannot be reached, a cached copy is
+// used, except where AUDIO_REQUIRE_CURRENT=true (the scheduled deploy, whose job is to follow MOE).
+// Needs curl + unzip on PATH.
 import { execFileSync } from "node:child_process";
-import {
-  createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { AUDIO_DIR, audioBucketOf } from "../src/data-paths.js";
+import { AUDIO_ZIP_URL, zipIdentity } from "./fetch-upstream.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const ZIP_URL = "https://sutian.moe.edu.tw/media/senn/sutiau-mp3.zip";
-// Own file so CI can key its download cache on it. A mismatch means MOE republished the zip
-// (or the download was tampered with): verify the new file before re-pinning.
-const ZIP_SHA256 = readFileSync(join(ROOT, "scripts/sutiau-mp3.sha256"), "utf8").trim();
 const ZIP_NAME_RE = /^(\d+)\(1\)\.mp3$/;
 
 const CACHE_PATH = join(ROOT, ".cache/sutiau-mp3.zip");
+// the identity of the release in CACHE_PATH, written once the download is checked
+const CACHE_ID_PATH = `${CACHE_PATH}.id`;
 const OUT_DIR = join(ROOT, "dist", AUDIO_DIR);
-// written last, so a present stamp means dist/audio holds the complete pinned zip
-const STAMP_PATH = join(OUT_DIR, ".source-sha256");
+// written last, so a present stamp means dist/audio holds that whole release
+const STAMP_PATH = join(OUT_DIR, ".source-id");
 
-async function sha256(path) {
-  const hash = createHash("sha256");
-  for await (const chunk of createReadStream(path)) hash.update(chunk);
-  return hash.digest("hex");
-}
+const readIfExists = (path) => (existsSync(path) ? readFileSync(path, "utf8") : null);
 
-async function fetchZip() {
-  if (existsSync(CACHE_PATH) && (await sha256(CACHE_PATH)) === ZIP_SHA256) return;
+function fetchZip(identity) {
+  if (existsSync(CACHE_PATH) && readIfExists(CACHE_ID_PATH) === identity) return;
   const partPath = `${CACHE_PATH}.part`;
   mkdirSync(dirname(CACHE_PATH), { recursive: true });
-  console.log(`downloading ${ZIP_URL}`);
-  // -k: the MOE certificate expired 2026-10-08; integrity comes from the pinned hash below
-  execFileSync("curl", ["-sSfLk", "-o", partPath, ZIP_URL], { stdio: "inherit" });
-  const actual = await sha256(partPath);
-  if (actual !== ZIP_SHA256) {
-    throw new Error(`sutiau-mp3.zip SHA-256 ${actual} != pinned ${ZIP_SHA256}; ` +
-      `check the new file at ${partPath} before updating scripts/sutiau-mp3.sha256`);
+  console.log(`downloading ${AUDIO_ZIP_URL}`);
+  // a dropped transfer (seen 2026-11-14) is retried and resumed within this run; a part left by an
+  // earlier run may be another release, so it is not resumed
+  rmSync(partPath, { force: true });
+  execFileSync("curl", ["-sSfL", "--retry", "5", "--retry-all-errors", "-C", "-", "-o", partPath, AUDIO_ZIP_URL], { stdio: "inherit" });
+  const length = identity.split("|")[0];
+  if (String(statSync(partPath).size) !== length) {
+    throw new Error(`sutiau-mp3.zip: downloaded ${statSync(partPath).size} bytes, MOE announced ${length}; run again`);
   }
+  // every member's CRC: a truncated or corrupted download fails here
+  execFileSync("unzip", ["-tqq", partPath]);
   renameSync(partPath, CACHE_PATH);
+  writeFileSync(CACHE_ID_PATH, identity);
 }
 
 // Unzip beside the cache (same filesystem as dist/, so renames work). The zip already uses
 // the {id/1000}/ buckets, so only `<id>(1).mp3` → `<id>.mp3` changes before the swap.
-function extract() {
+function extract(identity) {
   const work = mkdtempSync(join(dirname(CACHE_PATH), "audio-"));
   try {
     const staged = join(work, AUDIO_DIR);
@@ -60,7 +59,7 @@ function extract() {
         count++;
       }
     }
-    writeFileSync(join(staged, ".source-sha256"), ZIP_SHA256);
+    writeFileSync(join(staged, ".source-id"), identity);
 
     // keep the old dist/audio until the new one is in place, so a failed swap loses nothing
     const previous = join(work, "previous");
@@ -78,9 +77,15 @@ function extract() {
   }
 }
 
-if (existsSync(STAMP_PATH) && readFileSync(STAMP_PATH, "utf8") === ZIP_SHA256) {
-  console.log(`audio: ${OUT_DIR} already matches the pinned zip`);
+const identity = await zipIdentity().catch((error) => {
+  const cached = readIfExists(CACHE_ID_PATH);
+  if (process.env.AUDIO_REQUIRE_CURRENT === "true" || !cached || !existsSync(CACHE_PATH)) throw error;
+  console.warn(`audio: ${error.message}; using the cached zip`);
+  return cached;
+});
+if (readIfExists(STAMP_PATH) === identity) {
+  console.log(`audio: ${OUT_DIR} already holds MOE's current zip`);
 } else {
-  await fetchZip();
-  extract();
+  fetchZip(identity);
+  extract(identity);
 }
