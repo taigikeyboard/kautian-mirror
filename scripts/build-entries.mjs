@@ -8,7 +8,7 @@
 //     readingMark (文/白/俗 from a 【文】-style reading prefix), tl: [reading],
 //     poj: [reading] (only when some reading differs from tl),
 //     tps: [reading] (方音符號, syllables space-separated), category,
-//     audio (R2 serves its recording: data/audio.json, written by scripts/sync-audio.mjs),
+//     audio (dist/audio/ has its word mp3; run `npm run build:audio` first),
 //     altReadings: [[kind, [tl]]], variants: [hanzi],
 //     seeAlso: [[entryId, label]] (又見音: other entries with the same hanzi),
 //     dialectReadings: [[accent, [[tl, poj, tps]]]] (語音差異, sheet column order; empty accents dropped),
@@ -19,14 +19,14 @@
 //     senses: [{ pos, definition, examples: [[hanzi, tl, mandarin]], synonyms, antonyms }] }
 // Relation targets whose entry is not published (近反義詞不單列詞目者) keep their
 // text but get entryId null, so the UI never links to a missing entry.
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { PUBLISHED_TYPES, readZipEntry, sheetRows } from "../extension/scripts/ods.mjs";
 import { convert } from "../vendor/taigi-converter/src/index.js";
 import { tidyTps } from "../extension/src/search/derive.js";
-import { ENTRIES_DIR, EXAMPLES_PATH, bucketOf, shardPath } from "../src/data-paths.js";
+import { ENTRIES_DIR, EXAMPLES_PATH, audioPath, bucketOf, shardPath } from "../src/data-paths.js";
 
 const SUBSTITUTE_MARK = "【替】";
 const READING_MARK_RE = /^【([^】]+)】/;
@@ -68,7 +68,7 @@ function addRelation(list, entryId, hanzi) {
 
 // sheets: { sheetName: string[][] including the header row } → Map<entryId, entry>
 // comparisonLinks: { entryId: [華語詞目id] } (data/comparison-links.json)
-export function buildEntries(sheets, comparisonLinks = {}, audioIds = new Set()) {
+export function buildEntries(sheets, comparisonLinks = {}) {
   const rows = (name) => (sheets[name] || []).slice(1);
   const entries = new Map();
 
@@ -90,7 +90,6 @@ export function buildEntries(sheets, comparisonLinks = {}, audioIds = new Set())
       poj: poj.some((reading, i) => reading && reading !== tl[i]) ? poj : [],
       tps: tps.some(Boolean) ? tps : [],
       category: r[4] || "",
-      audio: audioIds.has(id),
       altReadings: [],
       seeAlso: [],
       dialectReadings: [],
@@ -283,8 +282,6 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const ODS_PATH = join(ROOT, "extension/kautian.ods");
 export const COMPARISON_LINKS_PATH = join(ROOT, "data/comparison-links.json");
 export const readComparisonLinks = () => JSON.parse(readFileSync(COMPARISON_LINKS_PATH, "utf8"));
-export const AUDIO_LIST_PATH = join(ROOT, "data/audio.json");
-export const readAudioIds = () => new Set(JSON.parse(readFileSync(AUDIO_LIST_PATH, "utf8")).ids);
 // search index produced by extension/scripts/build-data.mjs (copied into dist/ by esbuild.config.mjs)
 export const SEARCH_INDEX_PATH = join(ROOT, "extension/data/kautian.min.json");
 
@@ -292,7 +289,8 @@ function main() {
   const distDir = join(ROOT, "dist");
   const outDir = join(distDir, ENTRIES_DIR);
   const t0 = performance.now();
-  const entries = buildEntries(readSheets(ODS_PATH), readComparisonLinks(), readAudioIds());
+  const entries = buildEntries(readSheets(ODS_PATH), readComparisonLinks());
+  for (const entry of entries.values()) entry.audio = existsSync(join(distDir, audioPath(entry.id)));
   const buckets = shardEntries(entries);
 
   rmSync(outDir, { recursive: true, force: true });
