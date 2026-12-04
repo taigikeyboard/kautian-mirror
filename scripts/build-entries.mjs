@@ -224,11 +224,16 @@ function entryLabel(entry) {
 // [label, poj, tps] of a 近義 / 反義 target: entryLabel, then its readings in POJ and 方音符號,
 // "/"-joined like the label; poj is "" when every reading equals its 台羅, tps "" when one throws
 // (taigi-converter leaves some syllables unconverted instead, e.g. after an opening “)
+// memoized per headword: a target is linked from many entries
+const relationLabels = new WeakMap();
 function relationLabel(head) {
+  if (relationLabels.has(head)) return relationLabels.get(head);
   const romans = head.tl.map(altRomanizations);
   const poj = romans.some(([p]) => p) ? romans.map(([p], i) => p || head.tl[i]).join("/") : "";
   const tps = romans.every(([, t]) => t) ? romans.map(([, t]) => t).join("/") : "";
-  return [entryLabel(head), poj, tps];
+  const label = [entryLabel(head), poj, tps];
+  relationLabels.set(head, label);
+  return label;
 }
 
 // Linked synonyms/antonyms carry the target's label; unlinked ones were labeled when added

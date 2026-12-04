@@ -143,18 +143,13 @@ function definitionNode(text) {
 function relationLinks(relations) {
   const dd = el("dd", "relation-list");
   for (const [entryId, label, poj, tps] of relations) {
-    const target = entryId === null ? el("span", "", label) : el("a", "", label);
-    if (entryId !== null) target.href = entryHref(entryId);
-    if (!poj && !tps) {
-      dd.append(target);
-      continue;
+    let target = el("span", "", label);
+    if (entryId !== null) {
+      target = el("a", "", label);
+      target.href = entryHref(entryId);
     }
-    // label, then grey POJ / 方音符號 kept together on one wrapping line, like a 語音差異 reading
-    const set = el("span", "reading-set");
-    set.append(target);
-    if (poj) set.append(el("span", "reading-alt poj", poj));
-    if (tps) set.append(el("span", "reading-alt tps", tps));
-    dd.append(set);
+    // a target with readings shows them like a 語音差異 reading
+    dd.append(poj || tps ? readingSet(target, poj, tps) : target);
   }
   return dd;
 }
@@ -190,13 +185,18 @@ function altReading(label, readings, kind) {
 
 // table cell for a 語音差異 / 詞彙比較 reading: source 台羅, then converted POJ (when it
 // differs) and 方音符號, unlabeled like the search result rows
-function readingCell(tl, poj, tps) {
-  const td = el("td");
+// head node, then grey POJ / 方音符號 kept together on one wrapping line
+function readingSet(head, poj, tps) {
   const set = el("span", "reading-set");
-  set.append(el("span", "", tl));
+  set.append(head);
   if (poj) set.append(el("span", "reading-alt poj", poj));
   if (tps) set.append(el("span", "reading-alt tps", tps));
-  td.append(set);
+  return set;
+}
+
+function readingCell(tl, poj, tps) {
+  const td = el("td");
+  td.append(readingSet(el("span", "", tl), poj, tps));
   return td;
 }
 
