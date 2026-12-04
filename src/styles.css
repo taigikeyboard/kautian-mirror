@@ -201,6 +201,9 @@ a:hover { text-decoration: underline; }
   font-size: 0.9375rem;
 }
 .setting + .setting { border-top: 1px solid var(--hairline); }
+/* 相關網站: one link per row, spaced and divided like the settings rows above */
+.links a { display: flex; align-items: center; min-height: 2.75rem; font-size: 0.9375rem; }
+.links a + a { border-top: 1px solid var(--hairline); }
 .settings-heading { margin-top: 1.25rem; padding-bottom: 0.25rem; color: var(--secondary); font-size: 0.8125rem; }
 /* borderless pop-up value with a small chevron, like a macOS settings row */
 .setting select {

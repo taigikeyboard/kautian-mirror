@@ -1,5 +1,5 @@
 // Entry header actions: bookmark, copy the headword, share the entry link (Web Share, else clipboard),
-// word card.
+// word card, the same entry on the official site (ids match: ?id=2379 ↔ sutian /su/2379/).
 import { shareWordCard } from "./word-card.js";
 
 const COPY_SVG = `<svg viewBox="0 0 20 20" aria-hidden="true">
@@ -19,6 +19,13 @@ const CARD_SVG = `<svg viewBox="0 0 20 20" aria-hidden="true">
 const starSvg = (isFilled) => `<svg viewBox="0 0 20 20" aria-hidden="true">
   <path d="M10 2.75l2.2 4.6 5.05.65-3.7 3.5.95 5-4.5-2.45-4.5 2.45.95-5-3.7-3.5 5.05-.65z" fill="${isFilled ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
 </svg>`;
+// arrow out of a box: opens the official page in a new tab
+const SUTIAN_SVG = `<svg viewBox="0 0 20 20" aria-hidden="true">
+  <path d="M11.5 3.5h5v5M16.5 3.5 9.5 10.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14.5 11.5v3.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+</svg>`;
+const SUTIAN_LABEL = "連去教典";
+const sutianHref = (id) => `https://sutian.moe.edu.tw/und-hani/su/${id}/`;
 const DONE_SVG = `<svg viewBox="0 0 20 20" aria-hidden="true">
   <path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
@@ -34,6 +41,19 @@ function iconButton(svg, label, onClick) {
   button.innerHTML = svg;
   button.addEventListener("click", () => onClick(button));
   return button;
+}
+
+// a link styled as the icon buttons: navigation stays a real link (new tab, copy link address)
+function sutianLink(id) {
+  const link = document.createElement("a");
+  link.className = "entry-action";
+  link.href = sutianHref(id);
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.title = SUTIAN_LABEL;
+  link.setAttribute("aria-label", SUTIAN_LABEL);
+  link.innerHTML = SUTIAN_SVG;
+  return link;
 }
 
 // swap the icon to a check mark for a moment, then restore it
@@ -91,6 +111,7 @@ export function entryActions(entry, bookmarks) {
         .catch((err) => console.warn("word-card.failed", entry.id, err.name, err.message))
         .finally(() => (button.disabled = false));
     }),
+    sutianLink(entry.id),
   );
   return box;
 }

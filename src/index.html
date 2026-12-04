@@ -88,6 +88,9 @@
       <label class="setting">俗語
         <input type="checkbox" name="suggestProverbs" role="switch" checked>
       </label>
+      <label class="setting">異用字
+        <input type="checkbox" name="suggestVariants" role="switch" checked>
+      </label>
       <label class="setting">例句
         <input type="checkbox" name="suggestExamples" role="switch" checked>
       </label>
@@ -95,6 +98,13 @@
         <input type="checkbox" name="suggestReading" role="switch" checked>
       </label>
     </form>
+    <!-- sister sites of the same project -->
+    <nav class="links" aria-labelledby="links-heading">
+      <div id="links-heading" class="settings-heading">相關網站</div>
+      <a href="https://taigikeyboard.tw/community-dictionary/">台語群眾辭典</a>
+      <a href="https://taigikeyboard.tw/taigi-converter/">台語文字轉換器</a>
+      <a href="https://taigikeyboard.tw/">台語齒盤</a>
+    </nav>
     <!-- 收藏: filled by main.js, hidden while empty; below the settings so the list can grow -->
     <nav id="bookmarks" class="bookmarks" aria-label="收藏" hidden></nav>
   </aside>
