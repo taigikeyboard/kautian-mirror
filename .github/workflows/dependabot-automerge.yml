@@ -1,16 +1,42 @@
 name: dependabot-automerge
 
-# Dependabot PRs: build + test (no audio), then squash-merge and redeploy Pages.
+# Dependabot PRs: build + test (no audio); patch and minor ones then squash-merge and redeploy Pages.
+# main has no required status checks, so the `check` job gates the merge instead of `gh pr merge --auto`.
 on:
   pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: dependabot-automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
-  check:
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+  metadata:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      update-type: ${{ steps.metadata.outputs.update-type }}
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  # runs for every Dependabot PR (majors too), so a major bump still gets a test result
+  check:
+    needs: metadata
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,7 +56,10 @@ jobs:
       - run: npm test
 
   merge:
-    needs: check
+    needs: [metadata, check]
+    if: >-
+      needs.metadata.outputs.update-type == 'version-update:semver-patch' ||
+      needs.metadata.outputs.update-type == 'version-update:semver-minor'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -41,6 +70,8 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
       PR_URL: ${{ github.event.pull_request.html_url }}
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
-      - run: gh pr merge --squash --delete-branch "$PR_URL"
+      # --match-head-commit: refuse to merge if a commit landed after `check` tested this one
+      - run: gh pr merge --squash --delete-branch "$PR_URL" --match-head-commit "$PR_HEAD_SHA"
       - run: gh workflow run pages.yml --ref main
