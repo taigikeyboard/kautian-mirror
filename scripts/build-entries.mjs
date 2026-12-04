@@ -32,7 +32,7 @@ import { ENTRIES_DIR, EXAMPLES_PATH, audioPath, bucketOf, shardPath } from "../s
 const SUBSTITUTE_MARK = "【替】";
 const READING_MARK_RE = /^【([^】]+)】/;
 const UNLISTED_TYPE = "近反義詞不單列詞目者";
-const ALT_READING_SHEETS =["又唸作", "俗唸作", "合音唸作"];
+const ALT_READING_SHEETS = ["又唸作", "俗唸作", "合音唸作"];
 const RELATION_SHEETS = {
   senseToSense: [["義項tuì義項近義", "synonyms"], ["義項tuì義項反義", "antonyms"]],
   senseToEntry: [["義項tuì詞目近義", "synonyms"], ["義項tuì詞目反義", "antonyms"]],

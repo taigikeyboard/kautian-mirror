@@ -17,9 +17,10 @@ export const TIER = {
   SPLIT_PREFIX: 4, // toneless prefix ending partway into a later syllable (guat → guā-tē)
   ABBREV: 5, // abbreviation exact
   ZHUYIN: 6, // Zhuyin approximate sound
-  SUBSTR: 7, // substring
-  FUZZY: 8, // fuzzy
-  REGEX: 9, // raw regular-expression match
+  VARIANT: 7, // 異用字 spelling exact / prefix: below every 正字 exact / prefix hit, above substrings
+  SUBSTR: 8, // substring
+  FUZZY: 9, // fuzzy
+  REGEX: 10, // raw regular-expression match
 };
 
 const CANDIDATE_CAP = 50;
@@ -295,9 +296,10 @@ export function createEngine(packed) {
   }
 
   function add(tiers, i, tier) {
-    // 詞彙比較 words are partial matches at best, like the official 部份符合; a 異用字 spelling
-    // ranks with them, below every 正字 exact / prefix hit (甲 lists 甲子 before 到 kàu)
-    if ((d.flags[i] & FLAG.COMPARISON || isVariantSpelling(i)) && tier < TIER.SUBSTR) tier = TIER.SUBSTR;
+    // 詞彙比較 words are partial matches at best, like the official 部份符合
+    if (d.flags[i] & FLAG.COMPARISON && tier < TIER.SUBSTR) tier = TIER.SUBSTR;
+    // a 異用字 spelling ranks below every 正字 exact / prefix hit (甲 lists 甲子 before 到 kàu)
+    else if (isVariantSpelling(i) && tier < TIER.VARIANT) tier = TIER.VARIANT;
     const cur = tiers.get(i);
     if (cur === undefined || tier < cur) tiers.set(i, tier);
   }

@@ -109,14 +109,15 @@ test("readings: a typed 又唸作-type reading replaces the headword one, hintin
   assert.equal(top("就按呢").via, null);
 });
 
-test("異用字: a variant spelling hints its 正字 and ranks below every 正字 hit", () => {
-  // trace: 異用字 sheet 甲 → 到(3592) kàu, 佮(3524) kah; 甲 is also headword 1848 / 1847 / 14726;
-  // the 異用字 rows drop to the SUBSTR tier and, within it, after the 正字 rows (大甲, 指甲, …)
+test("異用字: a variant spelling hints its 正字 and ranks below every 正字 exact / prefix hit", () => {
+  // trace: 異用字 sheet 甲 → 到(3592) kàu, 佮(3524) kah; 甲 is also headword 1848 / 1847 / 14726,
+  // and 甲子 … 甲馬 are 正字 prefix hits; 大甲 / 指甲 are substring hits
   const r = engine.query("甲", { limit: 200 }).results;
   assert.deepEqual(r.filter((x) => x.tier === TIER.EXACT).map((x) => x.id), [1848, 1847, 14726]);
   const firstVariant = r.findIndex((x) => x.via?.kind === "variant");
-  assert.deepEqual(r.slice(firstVariant, firstVariant + 2).map((x) => [x.id, x.via.text, x.tier]), [[3592, "到", TIER.SUBSTR], [3524, "佮", TIER.SUBSTR]]);
-  assert.ok(r.slice(firstVariant).every((x) => x.via?.kind === "variant"), "no 正字 row after the first 異用字 row");
+  assert.deepEqual(r.slice(firstVariant, firstVariant + 2).map((x) => [x.id, x.via.text, x.tier]), [[3592, "到", TIER.VARIANT], [3524, "佮", TIER.VARIANT]]);
+  assert.ok(r.slice(0, firstVariant).every((x) => x.tier <= TIER.PREFIX), "only 正字 exact / prefix rows above");
+  assert.ok(r.some((x) => x.hanzi === "大甲" && x.tier === TIER.SUBSTR && r.indexOf(x) > firstVariant), "substrings below");
 });
 
 test("shared form: 恩 un / 除 tû reach both the 白 and the 文 entry", () => {
