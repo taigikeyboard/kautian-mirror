@@ -458,7 +458,9 @@ h1 {
 }
 .facts dt, .relations dt { color: var(--secondary); font-size: 0.9375rem; }
 .facts dd { overflow-wrap: anywhere; }
-.facts dd:has(a) { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+/* 近義 / 反義 / 又見音: linked and unlinked targets alike, spaced apart; unlinked ones grey */
+.relation-list { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.relation-list span { color: var(--secondary); }
 .dialects, .comparison { border-collapse: collapse; }
 .dialects th, .comparison th { padding: 0 1.5rem 0.25rem 0; color: var(--secondary); font-size: 0.9375rem; font-weight: 400; text-align: left; vertical-align: top; }
 .dialects td { padding: 0 0 0.25rem; }
@@ -468,8 +470,6 @@ h1 {
 .comparison td:last-child { padding-right: 0; }
 .comparison caption { padding-bottom: 0.5rem; text-align: left; }
 .comparison + .comparison { margin-top: 1.25rem; }
-.relations dd { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
-.relations span { color: var(--secondary); }
 
 .senses { margin: 1.25rem 0 0; padding: 0; list-style: none; }
 .sense { padding: 1.25rem 0; border-top: 1px solid var(--hairline); }

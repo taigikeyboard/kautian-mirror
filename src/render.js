@@ -141,7 +141,7 @@ function definitionNode(text) {
 }
 
 function relationLinks(relations) {
-  const dd = el("dd");
+  const dd = el("dd", "relation-list");
   for (const [entryId, label] of relations) {
     if (entryId === null) {
       dd.append(el("span", "", label));

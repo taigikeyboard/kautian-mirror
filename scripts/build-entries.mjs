@@ -15,7 +15,8 @@
 //     comparisons: [{ mandarin, rows: [[accent, hanzi, tl, poj, tps]] }] (詞彙比較 tables linked to this
 //       entry by data/comparison-links.json, see scripts/fetch-comparisons.mjs; rows in accent order;
 //       table poj is "" when it equals tl, like the entry's own poj),
-//     synonyms/antonyms: [[entryId | null, label]] (linked: entryLabel of the target; unlinked: hanzi),
+//     synonyms/antonyms: [[entryId | null, label]] (linked: entryLabel of the target;
+//       unlinked: hanzi, plus the 詞目 sheet reading when it has one),
 //     senses: [{ pos, definition, examples: [[hanzi, tl, mandarin]], synonyms, antonyms }] }
 // Relation targets whose entry is not published (近反義詞不單列詞目者) keep their
 // text but get entryId null, so the UI never links to a missing entry.
@@ -30,7 +31,8 @@ import { ENTRIES_DIR, EXAMPLES_PATH, audioPath, bucketOf, shardPath } from "../s
 
 const SUBSTITUTE_MARK = "【替】";
 const READING_MARK_RE = /^【([^】]+)】/;
-const ALT_READING_SHEETS = ["又唸作", "俗唸作", "合音唸作"];
+const UNLISTED_TYPE = "近反義詞不單列詞目者";
+const ALT_READING_SHEETS =["又唸作", "俗唸作", "合音唸作"];
 const RELATION_SHEETS = {
   senseToSense: [["義項tuì義項近義", "synonyms"], ["義項tuì義項反義", "antonyms"]],
   senseToEntry: [["義項tuì詞目近義", "synonyms"], ["義項tuì詞目反義", "antonyms"]],
@@ -44,6 +46,17 @@ function parseId(cell, sheet) {
 }
 
 const splitReadings = (text) => text.split("/").map((s) => s.trim()).filter(Boolean);
+
+// 詞目 row → { hanzi, isSubstitute, readingMark (文/白/俗), tl: [reading] }
+function parseHeadword(r) {
+  const reading = r[3] || "";
+  return {
+    hanzi: r[2].replace(SUBSTITUTE_MARK, "").trim(),
+    isSubstitute: r[2].includes(SUBSTITUTE_MARK),
+    readingMark: READING_MARK_RE.exec(reading)?.[1] || "",
+    tl: splitReadings(reading.replace(READING_MARK_RE, "")),
+  };
+}
 
 // "" when taigi-converter cannot parse the reading
 function convertReading(tl, target) {
@@ -71,20 +84,22 @@ function addRelation(list, entryId, hanzi) {
 export function buildEntries(sheets, comparisonLinks = {}) {
   const rows = (name) => (sheets[name] || []).slice(1);
   const entries = new Map();
+  // 近反義詞不單列詞目者: never published, but an unlinked relation label shows its reading
+  const unlisted = new Map(); // entryId → headword
 
   for (const r of rows("詞目")) {
+    if (r[1] === UNLISTED_TYPE) unlisted.set(Number(r[0]), parseHeadword(r));
     if (!PUBLISHED_TYPES.has(r[1])) continue;
     const id = parseId(r[0], "詞目");
     if (entries.has(id)) throw new Error(`詞目: duplicate id ${id}`);
-    const readingMark = READING_MARK_RE.exec(r[3])?.[1] || "";
-    const tl = splitReadings(r[3].replace(READING_MARK_RE, ""));
+    const { hanzi, isSubstitute, readingMark, tl } = parseHeadword(r);
     const poj = tl.map((reading) => convertReading(reading, "poj"));
     const tps = tl.map(toTps);
     entries.set(id, {
       id,
       type: r[1],
-      hanzi: r[2].replace(SUBSTITUTE_MARK, "").trim(),
-      isSubstitute: r[2].includes(SUBSTITUTE_MARK),
+      hanzi,
+      isSubstitute,
       readingMark,
       tl,
       poj: poj.some((reading, i) => reading && reading !== tl[i]) ? poj : [],
@@ -101,6 +116,8 @@ export function buildEntries(sheets, comparisonLinks = {}) {
     });
   }
   const linkableId = (id) => (entries.has(id) ? id : null);
+  // an unlinked target keeps its hanzi, plus its reading when the 詞目 sheet has one (official: 下頭 ē-thâu)
+  const unlinkedLabel = (id, hanzi) => (unlisted.get(id)?.tl.length ? entryLabel(unlisted.get(id)) : hanzi);
 
   const senses = new Map(); // senseId → { entryId, sense }
   for (const r of rows("義項")) {
@@ -142,13 +159,13 @@ export function buildEntries(sheets, comparisonLinks = {}) {
   for (const [sheet, key] of RELATION_SHEETS.senseToEntry) {
     for (const r of rows(sheet)) {
       const from = senses.get(Number(r[0]));
-      if (from) addRelation(from.sense[key], linkableId(Number(r[3])), r[4]);
+      if (from) addRelation(from.sense[key], linkableId(Number(r[3])), unlinkedLabel(Number(r[3]), r[4]));
     }
   }
   for (const [sheet, key] of RELATION_SHEETS.entryToEntry) {
     for (const r of rows(sheet)) {
       const entry = entries.get(Number(r[0]));
-      if (entry) addRelation(entry[key], linkableId(Number(r[2])), r[3]);
+      if (entry) addRelation(entry[key], linkableId(Number(r[2])), unlinkedLabel(Number(r[2]), r[3]));
     }
   }
   // 語音差異: keyed by entry id; the header row names the accent columns
@@ -199,8 +216,7 @@ function entryLabel(entry) {
   return `${hanzi} ${mark}${entry.tl.join("/")}`;
 }
 
-// Linked synonyms/antonyms carry the target's label; unlinked targets have no entry,
-// so they stay hanzi-only there too.
+// Linked synonyms/antonyms carry the target's label; unlinked ones were labeled when added
 function labelLinkedRelations(entries) {
   for (const entry of entries.values()) {
     for (const list of [entry.synonyms, entry.antonyms, ...entry.senses.flatMap((s) => [s.synonyms, s.antonyms])]) {
