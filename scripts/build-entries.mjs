@@ -222,7 +222,8 @@ function entryLabel(entry) {
 }
 
 // [label, poj, tps] of a 近義 / 反義 target: entryLabel, then its readings in POJ and 方音符號,
-// "/"-joined like the label; poj is "" when every reading equals its 台羅, tps "" when one fails to convert
+// "/"-joined like the label; poj is "" when every reading equals its 台羅, tps "" when one throws
+// (taigi-converter leaves some syllables unconverted instead, e.g. after an opening “)
 function relationLabel(head) {
   const romans = head.tl.map(altRomanizations);
   const poj = romans.some(([p]) => p) ? romans.map(([p], i) => p || head.tl[i]).join("/") : "";
