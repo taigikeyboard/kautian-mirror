@@ -191,8 +191,8 @@ a:hover { text-decoration: underline; }
   font-size: 0.875rem;
 }
 
-/* settings rows sit straight on the sidebar: label left, control right, hairlines between */
-.setting {
+/* settings rows (and 相關網站 links) sit straight on the sidebar: label left, control right, hairlines between */
+.setting, .site-links a {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -200,10 +200,7 @@ a:hover { text-decoration: underline; }
   min-height: 2.75rem;
   font-size: 0.9375rem;
 }
-.setting + .setting { border-top: 1px solid var(--hairline); }
-/* 相關網站: one link per row, spaced and divided like the settings rows above */
-.site-links a { display: flex; align-items: center; min-height: 2.75rem; font-size: 0.9375rem; }
-.site-links a + a { border-top: 1px solid var(--hairline); }
+.setting + .setting, .site-links a + a { border-top: 1px solid var(--hairline); }
 .settings-heading { margin-top: 1.25rem; padding-bottom: 0.25rem; color: var(--secondary); font-size: 0.8125rem; }
 /* borderless pop-up value with a small chevron, like a macOS settings row */
 .setting select {
@@ -420,15 +417,16 @@ h1 {
 .suggest-heading:not(:first-child) { margin-top: 0.25rem; border-top: 1px solid var(--hairline); }
 
 /* --- entry --- */
-.entry-head { position: relative; }
+/* --entry-action: one action button's size (36px, 44px on touch screens) */
+.entry-head { position: relative; --entry-action: 36px; }
 /* 收藏 / copy / share / word card / 教典 link, top right of the card; the headword keeps clear of them */
 .entry-actions { position: absolute; top: -0.5rem; right: -0.5rem; display: flex; gap: 0.125rem; }
 .entry-action { color: var(--secondary); }
 .entry-action:hover { color: var(--text); }
 .entry-action svg { width: 18px; height: 18px; }
 .entry-hanzi {
-  /* clears the five 36px entry actions (5 × 36 + 4 × 2 − 8 offset = 180px, plus ~10px) */
-  padding-right: 11.875rem;
+  /* clears the five entry actions (5 buttons + 4 × 2px gaps − 8px offset, plus 10px) */
+  padding-right: calc(5 * var(--entry-action) + 10px);
   margin: 0;
   font-size: 2.25rem;
   font-weight: 700;
@@ -504,7 +502,7 @@ h1 {
 /* touch screens: icon buttons grow to the 44pt minimum touch target (Apple HIG) */
 @media (pointer: coarse) {
   .corner-button, .play, .entry-action, .retry { width: 44px; height: 44px; }
-  .entry-hanzi { padding-right: 14.375rem; }
+  .entry-head { --entry-action: 44px; }
   .play { margin: -10px 0 -10px 0.125rem; }
 }
 

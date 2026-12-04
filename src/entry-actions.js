@@ -24,36 +24,37 @@ const SUTIAN_SVG = `<svg viewBox="0 0 20 20" aria-hidden="true">
   <path d="M11.5 3.5h5v5M16.5 3.5 9.5 10.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M14.5 11.5v3.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
 </svg>`;
-// target="_blank": the label says so, as screen readers do not announce a new tab
 const SUTIAN_LABEL = "連去教典（開新分頁）";
-const sutianHref = (id) => `https://sutian.moe.edu.tw/und-hani/su/${id}/`;
 const DONE_SVG = `<svg viewBox="0 0 20 20" aria-hidden="true">
   <path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
 const FEEDBACK_MS = 1500;
 
+// one round icon control (button or link) with its label as tooltip and accessible name
+function iconAction(tag, svg, label) {
+  const node = document.createElement(tag);
+  node.className = "entry-action";
+  node.title = label;
+  node.setAttribute("aria-label", label);
+  node.innerHTML = svg;
+  return node;
+}
+
 function iconButton(svg, label, onClick) {
-  const button = document.createElement("button");
+  const button = iconAction("button", svg, label);
   button.type = "button";
-  button.className = "entry-action";
-  button.title = label;
-  button.setAttribute("aria-label", label);
-  button.innerHTML = svg;
   button.addEventListener("click", () => onClick(button));
   return button;
 }
 
 // a link styled as the icon buttons: navigation stays a real link (new tab, copy link address)
 function sutianLink(id) {
-  const link = document.createElement("a");
-  link.className = "entry-action";
-  link.href = sutianHref(id);
+  const link = iconAction("a", SUTIAN_SVG, SUTIAN_LABEL);
+  link.href = `https://sutian.moe.edu.tw/und-hani/su/${id}/`;
+  // new tab: SUTIAN_LABEL says so, as screen readers do not announce it
   link.target = "_blank";
   link.rel = "noopener";
-  link.title = SUTIAN_LABEL;
-  link.setAttribute("aria-label", SUTIAN_LABEL);
-  link.innerHTML = SUTIAN_SVG;
   return link;
 }
 
