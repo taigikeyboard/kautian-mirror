@@ -16,8 +16,9 @@ Live: <https://taigikeyboard.tw/kautian-mirror/>
   詞彙比較 (per-accent vocabulary tables; both tables also show converted POJ / 方音符號), word audio
   (fetched only when the speaker button is clicked)
 - Entry actions: 收藏 (bookmark), copy the headword (`漢字 台羅`), share the entry link (system share sheet, else
-  clipboard), a word card (a PNG of the headword, readings and definitions with the source
-  credit, shared as a file where the browser supports it, otherwise downloaded), and a link to the same
+  clipboard), copy a word card (a PNG of the headword, readings, definitions and 例句 with the source
+  credit, copied straight to the clipboard with no share sheet; downloaded where the browser cannot
+  copy images), and a link to the same
   entry on the official site (new tab)
 - Shareable URLs: `?q=<query>` for a result list, `?id=<entry id>` for an entry (same ids as the
   official site)

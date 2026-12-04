@@ -1,4 +1,4 @@
-// Word card: draws an entry's headword, readings and definitions to a PNG, then shares or saves it.
+// Word card: draws an entry's headword, readings, definitions and 例句 to a PNG, then shares or saves it.
 const CARD_WIDTH = 1080;
 const PADDING = 96;
 const CONTENT_WIDTH = CARD_WIDTH - PADDING * 2;
@@ -11,6 +11,9 @@ const STYLES = {
   poj: { size: 44, weight: 400, color: COLORS.secondary, lineHeight: 1.4 },
   label: { size: 34, weight: 400, color: COLORS.secondary, lineHeight: 1.5 },
   definition: { size: 44, weight: 400, color: COLORS.text, lineHeight: 1.6 },
+  exampleHanzi: { size: 40, weight: 400, color: COLORS.text, lineHeight: 1.5 },
+  exampleRoman: { size: 34, weight: 400, color: COLORS.secondary, lineHeight: 1.5 },
+  exampleMandarin: { size: 34, weight: 400, color: COLORS.secondary, lineHeight: 1.5 },
   credit: { size: 28, weight: 400, color: COLORS.secondary, lineHeight: 1.5 },
 };
 // CC BY-ND attribution, worded like the site footer
@@ -42,17 +45,33 @@ function wrapLines(ctx, text, maxWidth) {
   return lines;
 }
 
-// ops: { text, style, x, y } (y = line top, relative to the content block) or { rule: true, y }
+// 例句 sit indented behind a grey bar, as the entry page's left-bordered example list
+const EXAMPLE_INDENT = 32;
+const EXAMPLE_BAR_WIDTH = 4;
+
+// ops: { text, style, x, y } (y = line top, relative to the content block), { rule: true, y }
+// (full-width hairline) or { bar: true, y, height } (example bar at the content's left edge)
 function layoutCard(ctx, entry) {
   const ops = [];
   let y = 0;
-  const addText = (text, style, gapBefore) => {
+  const addText = (text, style, gapBefore, indent = 0) => {
     ctx.font = fontOf(style);
     y += gapBefore;
-    for (const line of wrapLines(ctx, text, CONTENT_WIDTH)) {
-      ops.push({ text: line, style, x: 0, y });
+    for (const line of wrapLines(ctx, text, CONTENT_WIDTH - indent)) {
+      ops.push({ text: line, style, x: indent, y });
       y += style.size * style.lineHeight;
     }
+  };
+  // examples: [[hanzi, tl, mandarin, ...]] of one sense
+  const addExamples = (examples) => {
+    y += 24;
+    const top = y;
+    examples.forEach(([hanzi, tl, mandarin], i) => {
+      addText(hanzi, STYLES.exampleHanzi, i ? 24 : 0, EXAMPLE_INDENT);
+      addText(tl, STYLES.exampleRoman, 0, EXAMPLE_INDENT);
+      if (mandarin) addText(mandarin, STYLES.exampleMandarin, 0, EXAMPLE_INDENT);
+    });
+    ops.push({ bar: true, y: top, height: y - top });
   };
 
   addText(entry.hanzi, STYLES.hanzi, 0);
@@ -78,6 +97,7 @@ function layoutCard(ctx, entry) {
     const label = [isNumbered ? i + 1 : null, sense.pos].filter(Boolean).join("  ");
     if (label) addText(label, STYLES.label, 40);
     addText(sense.definition, STYLES.definition, label ? 4 : 40);
+    if (sense.examples?.length) addExamples(sense.examples);
   });
   return { ops, height: y };
 }
@@ -111,6 +131,11 @@ export async function renderWordCard(entry) {
       ctx.fillRect(PADDING, top + op.y, CONTENT_WIDTH, 2);
       continue;
     }
+    if (op.bar) {
+      ctx.fillStyle = COLORS.hairline;
+      ctx.fillRect(PADDING, top + op.y, EXAMPLE_BAR_WIDTH, op.height);
+      continue;
+    }
     ctx.font = fontOf(op.style);
     ctx.fillStyle = op.style.color;
     ctx.fillText(op.text, PADDING + op.x, top + op.y + (op.style.size * op.style.lineHeight) / 2);
@@ -129,19 +154,22 @@ function saveFile(file) {
   setTimeout(() => URL.revokeObjectURL(link.href), 0);
 }
 
-// share sheet where the browser can share image files (mobile, macOS); otherwise download the PNG
-export async function shareWordCard(entry) {
-  const file = new File([await renderWordCard(entry)], `${entry.hanzi}.png`, { type: "image/png" });
-  if (navigator.canShare?.({ files: [file] })) {
+const canCopyPng = () => typeof ClipboardItem !== "undefined" && (ClipboardItem.supports?.("image/png") ?? true);
+
+// Copies the PNG to the clipboard, no share sheet; resolves true when copied. Where the browser
+// cannot write images (or refuses), the PNG downloads instead and it resolves false.
+export async function copyWordCard(entry) {
+  const png = renderWordCard(entry);
+  if (canCopyPng()) {
     try {
-      await navigator.share({ files: [file] });
-      return;
+      // the item takes the pending PNG, so the write starts within the click's user activation
+      // while the card is still drawing (MDN: a value may be a Promise that resolves to a Blob)
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      return true;
     } catch (err) {
-      // AbortError: the user closed the share sheet
-      if (err.name === "AbortError") return;
-      // NotAllowedError: rendering outlived the click's user activation, so save the file instead
-      if (err.name !== "NotAllowedError") throw err;
+      console.warn("word-card.copy.failed", err.name);
     }
   }
-  saveFile(file);
+  saveFile(new File([await png], `${entry.hanzi}.png`, { type: "image/png" }));
+  return false;
 }

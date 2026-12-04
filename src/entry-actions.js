@@ -1,6 +1,6 @@
 // Entry header actions: bookmark, copy the headword, share the entry link (Web Share, else clipboard),
-// word card, the same entry on the official site (ids match: ?id=2379 ↔ sutian /su/2379/).
-import { shareWordCard } from "./word-card.js";
+// copy the word card image, the same entry on the official site (ids match: ?id=2379 ↔ sutian /su/2379/).
+import { copyWordCard } from "./word-card.js";
 
 const COPY_SVG = `<svg viewBox="0 0 20 20" aria-hidden="true">
   <rect x="7" y="7" width="9.5" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>
@@ -29,6 +29,7 @@ const DONE_SVG = `<svg viewBox="0 0 20 20" aria-hidden="true">
   <path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
+const CARD_LABEL = "複製字卡圖片";
 const FEEDBACK_MS = 1500;
 
 // one round icon control (button or link) with its label as tooltip and accessible name
@@ -106,10 +107,11 @@ export function entryActions(entry, bookmarks) {
         if (err.name !== "AbortError") console.warn("share.failed", err.name);
       });
     }),
-    iconButton(CARD_SVG, "字卡圖片", (button) => {
-      // disabled while drawing so a double click doesn't open two share sheets
+    iconButton(CARD_SVG, CARD_LABEL, (button) => {
+      // disabled while drawing so a double click doesn't draw the card twice
       button.disabled = true;
-      shareWordCard(entry)
+      copyWordCard(entry)
+        .then((isCopied) => isCopied && flashDone(button, CARD_SVG, CARD_LABEL, "字卡已複製"))
         .catch((err) => console.warn("word-card.failed", entry.id, err.name, err.message))
         .finally(() => (button.disabled = false));
     }),
