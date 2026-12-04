@@ -62,10 +62,13 @@ function sutianLink(id) {
 // swap the icon to a check mark for a moment, then restore it
 function flashDone(button, svg, label, doneLabel) {
   button.innerHTML = DONE_SVG;
+  // aria-label too, so a screen reader hears the result, not the action's name
   button.title = doneLabel;
+  button.ariaLabel = doneLabel;
   setTimeout(() => {
     button.innerHTML = svg;
     button.title = label;
+    button.ariaLabel = label;
   }, FEEDBACK_MS);
 }
 

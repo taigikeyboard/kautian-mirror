@@ -1,4 +1,4 @@
-// Word card: draws an entry's headword, readings, definitions and 例句 to a PNG, then shares or saves it.
+// Word card: draws an entry's headword, readings, definitions and 例句 to a PNG, then copies it to the clipboard or saves it.
 const CARD_WIDTH = 1080;
 const PADDING = 96;
 const CONTENT_WIDTH = CARD_WIDTH - PADDING * 2;
