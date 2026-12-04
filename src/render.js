@@ -142,14 +142,19 @@ function definitionNode(text) {
 
 function relationLinks(relations) {
   const dd = el("dd", "relation-list");
-  for (const [entryId, label] of relations) {
-    if (entryId === null) {
-      dd.append(el("span", "", label));
+  for (const [entryId, label, poj, tps] of relations) {
+    const target = entryId === null ? el("span", "", label) : el("a", "", label);
+    if (entryId !== null) target.href = entryHref(entryId);
+    if (!poj && !tps) {
+      dd.append(target);
       continue;
     }
-    const link = el("a", "", label);
-    link.href = entryHref(entryId);
-    dd.append(link);
+    // label, then grey POJ / 方音符號 kept together on one wrapping line, like a 語音差異 reading
+    const set = el("span", "reading-set");
+    set.append(target);
+    if (poj) set.append(el("span", "reading-alt poj", poj));
+    if (tps) set.append(el("span", "reading-alt tps", tps));
+    dd.append(set);
   }
   return dd;
 }
@@ -277,9 +282,12 @@ function senseItem(sense, number) {
   item.append(head);
   if (sense.examples?.length) {
     const list = el("ul", "examples");
-    for (const [hanzi, tl, mandarin] of sense.examples) {
+    for (const [hanzi, tl, mandarin, poj, tps] of sense.examples) {
       const example = el("li", "example");
       example.append(el("div", "ex-hanzi", hanzi), el("div", "ex-roman", tl));
+      // poj / tps classes: hidden by the 白話字 / 方音符號 settings (styles.css)
+      if (poj) example.append(el("div", "ex-roman poj", poj));
+      if (tps) example.append(el("div", "ex-roman tps", tps));
       if (mandarin) example.append(el("div", "ex-zh", mandarin));
       list.append(example);
     }
