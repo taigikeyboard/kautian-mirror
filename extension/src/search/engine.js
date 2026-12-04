@@ -299,7 +299,7 @@ export function createEngine(packed) {
     // 詞彙比較 words are partial matches at best, like the official 部份符合
     if (d.flags[i] & FLAG.COMPARISON && tier < TIER.SUBSTR) tier = TIER.SUBSTR;
     // a 異用字 spelling ranks below every 正字 exact / prefix hit (甲 lists 甲子 before 到 kàu)
-    else if (isVariantSpelling(i) && tier < TIER.VARIANT) tier = TIER.VARIANT;
+    else if (tier < TIER.VARIANT && isVariantSpelling(i)) tier = TIER.VARIANT;
     const cur = tiers.get(i);
     if (cur === undefined || tier < cur) tiers.set(i, tier);
   }

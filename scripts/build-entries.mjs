@@ -24,14 +24,13 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { PUBLISHED_TYPES, readZipEntry, sheetRows } from "../extension/scripts/ods.mjs";
+import { PUBLISHED_TYPES, UNLISTED_TYPE, readZipEntry, sheetRows } from "../extension/scripts/ods.mjs";
 import { convert } from "../vendor/taigi-converter/src/index.js";
 import { tidyTps } from "../extension/src/search/derive.js";
 import { ENTRIES_DIR, EXAMPLES_PATH, audioPath, bucketOf, shardPath } from "../src/data-paths.js";
 
 const SUBSTITUTE_MARK = "【替】";
 const READING_MARK_RE = /^【([^】]+)】/;
-const UNLISTED_TYPE = "近反義詞不單列詞目者";
 const ALT_READING_SHEETS = ["又唸作", "俗唸作", "合音唸作"];
 const RELATION_SHEETS = {
   senseToSense: [["義項tuì義項近義", "synonyms"], ["義項tuì義項反義", "antonyms"]],
@@ -117,7 +116,10 @@ export function buildEntries(sheets, comparisonLinks = {}) {
   }
   const linkableId = (id) => (entries.has(id) ? id : null);
   // an unlinked target keeps its hanzi, plus its reading when the 詞目 sheet has one (official: 下頭 ē-thâu)
-  const unlinkedLabel = (id, hanzi) => (unlisted.get(id)?.tl.length ? entryLabel(unlisted.get(id)) : hanzi);
+  const unlinkedLabel = (id, hanzi) => {
+    const head = unlisted.get(id);
+    return head?.tl.length ? entryLabel(head) : hanzi;
+  };
 
   const senses = new Map(); // senseId → { entryId, sense }
   for (const r of rows("義項")) {
