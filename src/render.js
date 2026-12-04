@@ -141,16 +141,18 @@ function definitionNode(text) {
 }
 
 function relationLinks(relations) {
-  const dd = el("dd");
-  for (const [entryId, label] of relations) {
-    if (entryId === null) {
-      dd.append(el("span", "", label));
-      continue;
+  const dd = el("dd", "relation-list");
+  relations.forEach(([entryId, label, poj, tps], i) => {
+    // 、 between targets, like the 異用字 row
+    if (i) dd.append("、");
+    let target = el("span", "", label);
+    if (entryId !== null) {
+      target = el("a", "", label);
+      target.href = entryHref(entryId);
     }
-    const link = el("a", "", label);
-    link.href = entryHref(entryId);
-    dd.append(link);
-  }
+    // a target with readings shows them like a 語音差異 reading
+    dd.append(poj || tps ? readingSet(target, poj, tps) : target);
+  });
   return dd;
 }
 
@@ -185,13 +187,18 @@ function altReading(label, readings, kind) {
 
 // table cell for a 語音差異 / 詞彙比較 reading: source 台羅, then converted POJ (when it
 // differs) and 方音符號, unlabeled like the search result rows
-function readingCell(tl, poj, tps) {
-  const td = el("td");
+// head node, then grey POJ / 方音符號 kept together on one wrapping line
+function readingSet(head, poj, tps) {
   const set = el("span", "reading-set");
-  set.append(el("span", "", tl));
+  set.append(head);
   if (poj) set.append(el("span", "reading-alt poj", poj));
   if (tps) set.append(el("span", "reading-alt tps", tps));
-  td.append(set);
+  return set;
+}
+
+function readingCell(tl, poj, tps) {
+  const td = el("td");
+  td.append(readingSet(el("span", "", tl), poj, tps));
   return td;
 }
 
@@ -277,9 +284,12 @@ function senseItem(sense, number) {
   item.append(head);
   if (sense.examples?.length) {
     const list = el("ul", "examples");
-    for (const [hanzi, tl, mandarin] of sense.examples) {
+    for (const [hanzi, tl, mandarin, poj, tps] of sense.examples) {
       const example = el("li", "example");
       example.append(el("div", "ex-hanzi", hanzi), el("div", "ex-roman", tl));
+      // poj / tps classes: hidden by the 白話字 / 方音符號 settings (styles.css)
+      if (poj) example.append(el("div", "ex-roman poj", poj));
+      if (tps) example.append(el("div", "ex-roman tps", tps));
       if (mandarin) example.append(el("div", "ex-zh", mandarin));
       list.append(example);
     }

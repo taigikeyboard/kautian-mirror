@@ -15,15 +15,18 @@
 //     comparisons: [{ mandarin, rows: [[accent, hanzi, tl, poj, tps]] }] (詞彙比較 tables linked to this
 //       entry by data/comparison-links.json, see scripts/fetch-comparisons.mjs; rows in accent order;
 //       table poj is "" when it equals tl, like the entry's own poj),
-//     synonyms/antonyms: [[entryId | null, label]] (linked: entryLabel of the target; unlinked: hanzi),
-//     senses: [{ pos, definition, examples: [[hanzi, tl, mandarin]], synonyms, antonyms }] }
+//     synonyms/antonyms: [[entryId | null, label, poj, tps]] (linked: entryLabel of the target;
+//       unlinked: hanzi, plus the 詞目 sheet reading when it has one; poj / tps: see relationLabel,
+//       absent for a hanzi-only label),
+//     senses: [{ pos, definition, examples: [[hanzi, tl, mandarin, poj, tps]] (poj "" when equal to tl),
+//       synonyms, antonyms }] }
 // Relation targets whose entry is not published (近反義詞不單列詞目者) keep their
 // text but get entryId null, so the UI never links to a missing entry.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { PUBLISHED_TYPES, readZipEntry, sheetRows } from "../extension/scripts/ods.mjs";
+import { PUBLISHED_TYPES, UNLISTED_TYPE, readZipEntry, sheetRows } from "../extension/scripts/ods.mjs";
 import { convert } from "../vendor/taigi-converter/src/index.js";
 import { tidyTps } from "../extension/src/search/derive.js";
 import { ENTRIES_DIR, EXAMPLES_PATH, audioPath, bucketOf, shardPath } from "../src/data-paths.js";
@@ -45,6 +48,17 @@ function parseId(cell, sheet) {
 
 const splitReadings = (text) => text.split("/").map((s) => s.trim()).filter(Boolean);
 
+// 詞目 row → { hanzi, isSubstitute, readingMark (文/白/俗), tl: [reading] }
+function parseHeadword(r) {
+  const reading = r[3] || "";
+  return {
+    hanzi: r[2].replace(SUBSTITUTE_MARK, "").trim(),
+    isSubstitute: r[2].includes(SUBSTITUTE_MARK),
+    readingMark: READING_MARK_RE.exec(reading)?.[1] || "",
+    tl: splitReadings(reading.replace(READING_MARK_RE, "")),
+  };
+}
+
 // "" when taigi-converter cannot parse the reading
 function convertReading(tl, target) {
   try {
@@ -62,8 +76,9 @@ function altRomanizations(tl) {
   return [poj === tl ? "" : poj, toTps(tl)];
 }
 
-function addRelation(list, entryId, hanzi) {
-  if (!list.some(([id, h]) => id === entryId && h === hanzi)) list.push([entryId, hanzi]);
+// target: [label, poj?, tps?] (relationLabel, or the bare hanzi); deduplicated by id + label
+function addRelation(list, entryId, [label, ...romans]) {
+  if (!list.some(([id, l]) => id === entryId && l === label)) list.push([entryId, label, ...romans]);
 }
 
 // sheets: { sheetName: string[][] including the header row } → Map<entryId, entry>
@@ -71,20 +86,22 @@ function addRelation(list, entryId, hanzi) {
 export function buildEntries(sheets, comparisonLinks = {}) {
   const rows = (name) => (sheets[name] || []).slice(1);
   const entries = new Map();
+  // 近反義詞不單列詞目者: never published, but an unlinked relation label shows its reading
+  const unlisted = new Map(); // entryId → headword
 
   for (const r of rows("詞目")) {
+    if (r[1] === UNLISTED_TYPE) unlisted.set(Number(r[0]), parseHeadword(r));
     if (!PUBLISHED_TYPES.has(r[1])) continue;
     const id = parseId(r[0], "詞目");
     if (entries.has(id)) throw new Error(`詞目: duplicate id ${id}`);
-    const readingMark = READING_MARK_RE.exec(r[3])?.[1] || "";
-    const tl = splitReadings(r[3].replace(READING_MARK_RE, ""));
+    const { hanzi, isSubstitute, readingMark, tl } = parseHeadword(r);
     const poj = tl.map((reading) => convertReading(reading, "poj"));
     const tps = tl.map(toTps);
     entries.set(id, {
       id,
       type: r[1],
-      hanzi: r[2].replace(SUBSTITUTE_MARK, "").trim(),
-      isSubstitute: r[2].includes(SUBSTITUTE_MARK),
+      hanzi,
+      isSubstitute,
       readingMark,
       tl,
       poj: poj.some((reading, i) => reading && reading !== tl[i]) ? poj : [],
@@ -101,6 +118,11 @@ export function buildEntries(sheets, comparisonLinks = {}) {
     });
   }
   const linkableId = (id) => (entries.has(id) ? id : null);
+  // an unlinked target keeps its hanzi, plus its reading when the 詞目 sheet has one (official: 下頭 ē-thâu)
+  const unlinkedTarget = (id, hanzi) => {
+    const head = unlisted.get(id);
+    return head?.tl.length ? relationLabel(head) : [hanzi];
+  };
 
   const senses = new Map(); // senseId → { entryId, sense }
   for (const r of rows("義項")) {
@@ -115,7 +137,7 @@ export function buildEntries(sheets, comparisonLinks = {}) {
     .map((r) => ({ senseId: Number(r[1]), order: Number(r[2]), r }))
     .filter(({ senseId }) => senses.has(senseId))
     .sort((a, b) => a.senseId - b.senseId || a.order - b.order);
-  for (const { senseId, r } of examples) senses.get(senseId).sense.examples.push([r[3], r[4], r[5]]);
+  for (const { senseId, r } of examples) senses.get(senseId).sense.examples.push([r[3], r[4], r[5], ...altRomanizations(r[4])]);
 
   for (const kind of ALT_READING_SHEETS) {
     for (const r of rows(kind)) {
@@ -136,19 +158,19 @@ export function buildEntries(sheets, comparisonLinks = {}) {
       const from = senses.get(Number(r[0]));
       if (!from) continue;
       const target = senses.get(Number(r[3]));
-      addRelation(from.sense[key], target ? target.entryId : null, r[4]);
+      addRelation(from.sense[key], target ? target.entryId : null, [r[4]]);
     }
   }
   for (const [sheet, key] of RELATION_SHEETS.senseToEntry) {
     for (const r of rows(sheet)) {
       const from = senses.get(Number(r[0]));
-      if (from) addRelation(from.sense[key], linkableId(Number(r[3])), r[4]);
+      if (from) addRelation(from.sense[key], linkableId(Number(r[3])), unlinkedTarget(Number(r[3]), r[4]));
     }
   }
   for (const [sheet, key] of RELATION_SHEETS.entryToEntry) {
     for (const r of rows(sheet)) {
       const entry = entries.get(Number(r[0]));
-      if (entry) addRelation(entry[key], linkableId(Number(r[2])), r[3]);
+      if (entry) addRelation(entry[key], linkableId(Number(r[2])), unlinkedTarget(Number(r[2]), r[3]));
     }
   }
   // 語音差異: keyed by entry id; the header row names the accent columns
@@ -199,13 +221,27 @@ function entryLabel(entry) {
   return `${hanzi} ${mark}${entry.tl.join("/")}`;
 }
 
-// Linked synonyms/antonyms carry the target's label; unlinked targets have no entry,
-// so they stay hanzi-only there too.
+// [label, poj, tps] of a 近義 / 反義 target: entryLabel, then its readings in POJ and 方音符號,
+// "/"-joined like the label; poj is "" when every reading equals its 台羅, tps "" when one throws
+// (taigi-converter leaves some syllables unconverted instead, e.g. after an opening “)
+// memoized per headword: a target is linked from many entries
+const relationLabels = new WeakMap();
+function relationLabel(head) {
+  if (relationLabels.has(head)) return relationLabels.get(head);
+  const romans = head.tl.map(altRomanizations);
+  const poj = romans.some(([p]) => p) ? romans.map(([p], i) => p || head.tl[i]).join("/") : "";
+  const tps = romans.every(([, t]) => t) ? romans.map(([, t]) => t).join("/") : "";
+  const label = [entryLabel(head), poj, tps];
+  relationLabels.set(head, label);
+  return label;
+}
+
+// Linked synonyms/antonyms carry the target's label; unlinked ones were labeled when added
 function labelLinkedRelations(entries) {
   for (const entry of entries.values()) {
     for (const list of [entry.synonyms, entry.antonyms, ...entry.senses.flatMap((s) => [s.synonyms, s.antonyms])]) {
       for (const relation of list) {
-        if (relation[0] !== null) relation[1] = entryLabel(entries.get(relation[0]));
+        if (relation[0] !== null) relation.splice(1, Infinity, ...relationLabel(entries.get(relation[0])));
       }
     }
   }
@@ -250,7 +286,7 @@ export const serializeShard = (shard) => JSON.stringify(shard, omitEmpty);
 export function exampleRows(entries) {
   return [...entries.values()]
     .sort((a, b) => a.id - b.id)
-    .flatMap((entry) => entry.senses.flatMap((sense) => sense.examples.map((example) => [entry.id, ...example])));
+    .flatMap((entry) => entry.senses.flatMap((sense) => sense.examples.map(([hanzi, tl, mandarin]) => [entry.id, hanzi, tl, mandarin])));
 }
 
 // published site root, same as og:url in src/index.html

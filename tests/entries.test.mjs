@@ -59,19 +59,30 @@ test("buildEntries_markedHeadword_splitsMarksFromTextAndReadings", () => {
 
 test("buildEntries_examples_joinBySenseInListedOrder", () => {
   const [first] = buildEntries(fixture).get(1).senses;
+  // trace: taigi-converter tl→poj / tl→zhuyin (tidyTps) of each 例句 reading
   assert.deepEqual(first.examples, [
-    ["一蕊花", "tsi̍t luí hue", "一朵花"],
-    ["一隻貓", "tsi̍t tsiah niau", "一隻貓"],
+    ["一蕊花", "tsi̍t luí hue", "一朵花", "chi̍t lúi hoe", "ㄐㄧㆵ̇ ㄌㄨㄧˋ ㄏㄨㆤ"],
+    ["一隻貓", "tsi̍t tsiah niau", "一隻貓", "chi̍t chiah niau", "ㄐㄧㆵ̇ ㄐㄧㄚㆷ ㄋㄧㄠ"],
   ]);
 });
 
 test("buildEntries_relations_linkPublishedTargetsOnlyAndDeduplicate", () => {
   const entry = buildEntries(fixture).get(1);
   // linked targets use the target's label, marks included (official: 頭 白 thâu)
-  assert.deepEqual(entry.senses[1].synonyms, [[49, "八 【白】peh/pueh"]]);
-  assert.deepEqual(entry.senses[0].antonyms, [[null, "刀仔"]]);
-  assert.deepEqual(entry.synonyms, [[49, "八 【白】peh/pueh"]]);
+  assert.deepEqual(entry.senses[1].synonyms, [[49, "八 【白】peh/pueh", "peh/poeh", "ㄅㆤㆷ/ㄅㄨㆤㆷ"]]);
+  assert.deepEqual(entry.senses[0].antonyms, [[null, "刀仔 to-á", "", "ㄉㄛ ㄚˋ"]]);
+  assert.deepEqual(entry.synonyms, [[49, "八 【白】peh/pueh", "peh/poeh", "ㄅㆤㆷ/ㄅㄨㆤㆷ"]]);
   assert.deepEqual(entry.variants, ["蜀"]);
+});
+
+test("buildEntries_unlinkedRelation_readingFromUnlistedRowWhenPresent", () => {
+  // trace: 1065 木麻黃 → 17951 木麻 (no 羅馬字) stays hanzi-only; 50 刀仔 carries to-á
+  const entry = buildEntries({
+    ...fixture,
+    詞目: [...fixture.詞目, ["17951", "近反義詞不單列詞目者", "木麻", ""]],
+    詞目tuì詞目反義: [header, ["1", "一", "17951", "木麻"], ["1", "一", "50", "刀仔"]],
+  }).get(1);
+  assert.deepEqual(entry.antonyms, [[null, "木麻"], [null, "刀仔 to-á", "", "ㄉㄛ ㄚˋ"]]);
 });
 
 test("buildEntries_sameHanzi_linkedAsSeeAlsoWithSourceMarks", () => {
@@ -137,7 +148,7 @@ test("serializeShard_emptyFields_omittedButTupleNullsKept", () => {
   const shard = JSON.parse(json);
   // poj omitted: identical to tl; trace: tl→zhuyin tiān-náu → "ㄉㄧㄢ˫ ㄋㄠˋ"
   assert.deepEqual(shard[60], { id: 60, type: "臺華共同詞", hanzi: "電腦", tl: ["tiān-náu"], tps: ["ㄉㄧㄢ˫ ㄋㄠˋ"] });
-  assert.deepEqual(shard[1].senses[0].antonyms, [[null, "刀仔"]]);
+  assert.deepEqual(shard[1].senses[0].antonyms, [[null, "刀仔 to-á", "", "ㄉㄛ ㄚˋ"]]);
 });
 
 test("bucketOf_idsShareShardPer500", () => {

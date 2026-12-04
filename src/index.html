@@ -88,6 +88,9 @@
       <label class="setting">俗語
         <input type="checkbox" name="suggestProverbs" role="switch" checked>
       </label>
+      <label class="setting">異用字
+        <input type="checkbox" name="suggestVariants" role="switch" checked>
+      </label>
       <label class="setting">例句
         <input type="checkbox" name="suggestExamples" role="switch" checked>
       </label>
@@ -95,6 +98,21 @@
         <input type="checkbox" name="suggestReading" role="switch" checked>
       </label>
     </form>
+    <!-- every other app and site of the project, this one left out: the same list, names (i18n
+         web.json hanji), order and new-tab links as 其他資源 on taigikeyboard.tw/web/, which leaves
+         itself (簿仔紙) out instead; keep the two in step -->
+
+    <nav class="site-links" aria-labelledby="links-heading">
+      <div id="links-heading" class="settings-heading">其他資源</div>
+      <a href="https://taigikeyboard.tw/" target="_blank" rel="noopener">台語齒盤電腦版</a>
+      <a href="https://apps.apple.com/app/id6751871806" target="_blank" rel="noopener">台語齒盤 iOS</a>
+      <a href="https://play.google.com/store/apps/details?id=com.siansiansu.taigikeyboard" target="_blank" rel="noopener">台語齒盤 Android</a>
+      <a href="https://taigikeyboard.tw/web/" target="_blank" rel="noopener">台語齒盤簿仔紙</a>
+      <a href="https://taigikeyboard.tw/taigi-converter/" target="_blank" rel="noopener">台語羅馬字轉換器</a>
+      <a href="https://chromewebstore.google.com/detail/%E6%95%99%E5%85%B8%E9%AC%A5%E6%90%9C%E6%8F%A3/ioagpnnbmmpmbdndjloaadpocgfolpjj" target="_blank" rel="noopener">教典鬥搜揣</a>
+      <a href="https://taigikeyboard.tw/community-dictionary/" target="_blank" rel="noopener">台語群眾辭典</a>
+      <a href="https://taigikeyboard.tw/translate/" target="_blank" rel="noopener">台語齒盤翻譯校對計畫</a>
+    </nav>
     <!-- 收藏: filled by main.js, hidden while empty; below the settings so the list can grow -->
     <nav id="bookmarks" class="bookmarks" aria-label="收藏" hidden></nav>
   </aside>

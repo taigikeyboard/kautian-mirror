@@ -191,8 +191,8 @@ a:hover { text-decoration: underline; }
   font-size: 0.875rem;
 }
 
-/* settings rows sit straight on the sidebar: label left, control right, hairlines between */
-.setting {
+/* settings rows (and 其他資源 links) sit straight on the sidebar: label left, control right, hairlines between */
+.setting, .site-links a {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -200,7 +200,7 @@ a:hover { text-decoration: underline; }
   min-height: 2.75rem;
   font-size: 0.9375rem;
 }
-.setting + .setting { border-top: 1px solid var(--hairline); }
+.setting + .setting, .site-links a + a { border-top: 1px solid var(--hairline); }
 .settings-heading { margin-top: 1.25rem; padding-bottom: 0.25rem; color: var(--secondary); font-size: 0.8125rem; }
 /* borderless pop-up value with a small chevron, like a macOS settings row */
 .setting select {
@@ -417,15 +417,16 @@ h1 {
 .suggest-heading:not(:first-child) { margin-top: 0.25rem; border-top: 1px solid var(--hairline); }
 
 /* --- entry --- */
-.entry-head { position: relative; }
-/* copy / share / word card, top right of the card; the headword keeps clear of them */
+/* --entry-action: one action button's size (36px, 44px on touch screens) */
+.entry-head { position: relative; --entry-action: 36px; }
+/* 收藏 / copy / share / word card / 教典 link, top right of the card; the headword keeps clear of them */
 .entry-actions { position: absolute; top: -0.5rem; right: -0.5rem; display: flex; gap: 0.125rem; }
 .entry-action { color: var(--secondary); }
 .entry-action:hover { color: var(--text); }
 .entry-action svg { width: 18px; height: 18px; }
 .entry-hanzi {
-  /* clears the four 36px entry actions */
-  padding-right: 9.5rem;
+  /* clears the five entry actions (5 buttons + 4 × 2px gaps − 8px offset, plus 10px) */
+  padding-right: calc(5 * var(--entry-action) + 10px);
   margin: 0;
   font-size: 2.25rem;
   font-weight: 700;
@@ -458,7 +459,11 @@ h1 {
 }
 .facts dt, .relations dt { color: var(--secondary); font-size: 0.9375rem; }
 .facts dd { overflow-wrap: anywhere; }
-.facts dd:has(a) { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+/* 近義 / 反義 / 又見音: targets flow inline, 、-separated (render.js); unlinked ones grey */
+.relation-list span { color: var(--secondary); }
+/* a target's POJ / 方音符號 follow it inline, before the next 、 */
+.relation-list .reading-set { display: inline; }
+.relation-list .reading-alt { margin-left: 0.5em; white-space: nowrap; }
 .dialects, .comparison { border-collapse: collapse; }
 .dialects th, .comparison th { padding: 0 1.5rem 0.25rem 0; color: var(--secondary); font-size: 0.9375rem; font-weight: 400; text-align: left; vertical-align: top; }
 .dialects td { padding: 0 0 0.25rem; }
@@ -468,8 +473,6 @@ h1 {
 .comparison td:last-child { padding-right: 0; }
 .comparison caption { padding-bottom: 0.5rem; text-align: left; }
 .comparison + .comparison { margin-top: 1.25rem; }
-.relations dd { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
-.relations span { color: var(--secondary); }
 
 .senses { margin: 1.25rem 0 0; padding: 0; list-style: none; }
 .sense { padding: 1.25rem 0; border-top: 1px solid var(--hairline); }
@@ -499,7 +502,7 @@ h1 {
 /* touch screens: icon buttons grow to the 44pt minimum touch target (Apple HIG) */
 @media (pointer: coarse) {
   .corner-button, .play, .entry-action, .retry { width: 44px; height: 44px; }
-  .entry-hanzi { padding-right: 11.25rem; }
+  .entry-head { --entry-action: 44px; }
   .play { margin: -10px 0 -10px 0.125rem; }
 }
 
@@ -508,6 +511,9 @@ h1 {
   .card { padding: 1.25rem; }
   h1 { font-size: 1.375rem; }
   .entry-hanzi { font-size: 2rem; }
+  /* phones: the five actions take their own row above the headword, which gets the full width */
+  .entry-actions { position: static; justify-content: flex-end; margin: -0.5rem -0.5rem 0.25rem; }
+  .entry-hanzi { padding-right: 0; }
   .facts, .relations { grid-template-columns: 4.5rem 1fr; }
 }
 

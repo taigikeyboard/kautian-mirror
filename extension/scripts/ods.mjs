@@ -8,6 +8,8 @@ import { inflateRawSync } from "node:zlib";
 // Entry types published as /su/<id>/ pages; 近反義詞不單列詞目者 ids 404 on the site.
 // Shared by the search index (build-data.mjs) and the site's entry shards (build-entries.mjs).
 export const PUBLISHED_TYPES = new Set(["主詞目", "單字不成詞者", "臺華共同詞", "附錄"]);
+// the one unpublished type: relation targets only (build-entries.mjs labels them with their reading)
+export const UNLISTED_TYPE = "近反義詞不單列詞目者";
 
 export function readZipEntry(path, entryName) {
   const buf = readFileSync(path);

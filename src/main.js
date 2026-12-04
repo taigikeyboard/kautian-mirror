@@ -219,10 +219,12 @@ async function updateSuggestions() {
     if (seq !== suggestSeq) return;
   }
   const headwords = engine.query(query, { limit: CONFIG.LIMIT, recencyRank: recency.rankOf });
-  // 選單顯示 俗語 / 例句 switches (src/settings.js → <html data-*>); the ?q= results page
-  // always lists 俗諺 and 例句
-  const { suggestProverbs, suggestExamples } = document.documentElement.dataset;
+  // 選單顯示 俗語 / 異用字 / 例句 switches (src/settings.js → <html data-*>); the ?q= results page
+  // always lists 俗諺, 異用字 hits and 例句. A result row is the best-ranked form of its entry, so an entry
+  // whose 異用字 spelling outranks its 正字 hit is dropped with it
+  const { suggestProverbs, suggestVariants, suggestExamples } = document.documentElement.dataset;
   if (suggestProverbs === "off") headwords.results = headwords.results.filter((res) => !res.proverb);
+  if (suggestVariants === "off") headwords.results = headwords.results.filter((res) => res.via?.kind !== "variant");
   if (suggestExamples === "off") return suggest.render(headwords);
   if (exampleSearch) return suggest.render(headwords, exampleSearch.search(query, SUGGEST_EXAMPLES_LIMIT));
   // 例句 still loading: headwords show now, the list re-renders once 例句 arrive
