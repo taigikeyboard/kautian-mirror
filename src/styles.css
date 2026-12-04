@@ -191,7 +191,7 @@ a:hover { text-decoration: underline; }
   font-size: 0.875rem;
 }
 
-/* settings rows (and 相關網站 links) sit straight on the sidebar: label left, control right, hairlines between */
+/* settings rows (and 其他資源 links) sit straight on the sidebar: label left, control right, hairlines between */
 .setting, .site-links a {
   display: flex;
   align-items: center;

@@ -20,7 +20,7 @@ export function initSidebar(button, sidebar, storage) {
     syncExpanded();
   });
   sidebar.addEventListener("toggle", syncExpanded);
-  // a sidebar link (收藏 entry, 相關網站) navigates; the drawer steps aside for it
+  // a sidebar link (收藏 entry, 其他資源) is followed; the drawer steps aside for it
   sidebar.addEventListener("click", (event) => {
     if (event.target.closest("a[href]") && sidebar.matches(":popover-open")) sidebar.hidePopover();
   });
