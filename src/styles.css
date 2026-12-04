@@ -202,8 +202,8 @@ a:hover { text-decoration: underline; }
 }
 .setting + .setting { border-top: 1px solid var(--hairline); }
 /* 相關網站: one link per row, spaced and divided like the settings rows above */
-.links a { display: flex; align-items: center; min-height: 2.75rem; font-size: 0.9375rem; }
-.links a + a { border-top: 1px solid var(--hairline); }
+.site-links a { display: flex; align-items: center; min-height: 2.75rem; font-size: 0.9375rem; }
+.site-links a + a { border-top: 1px solid var(--hairline); }
 .settings-heading { margin-top: 1.25rem; padding-bottom: 0.25rem; color: var(--secondary); font-size: 0.8125rem; }
 /* borderless pop-up value with a small chevron, like a macOS settings row */
 .setting select {
@@ -421,14 +421,14 @@ h1 {
 
 /* --- entry --- */
 .entry-head { position: relative; }
-/* copy / share / word card, top right of the card; the headword keeps clear of them */
+/* 收藏 / copy / share / word card / 教典 link, top right of the card; the headword keeps clear of them */
 .entry-actions { position: absolute; top: -0.5rem; right: -0.5rem; display: flex; gap: 0.125rem; }
 .entry-action { color: var(--secondary); }
 .entry-action:hover { color: var(--text); }
 .entry-action svg { width: 18px; height: 18px; }
 .entry-hanzi {
-  /* clears the four 36px entry actions */
-  padding-right: 9.5rem;
+  /* clears the five 36px entry actions (5 × 36 + 4 × 2 − 8 offset = 180px, plus ~10px) */
+  padding-right: 11.875rem;
   margin: 0;
   font-size: 2.25rem;
   font-weight: 700;
@@ -504,7 +504,7 @@ h1 {
 /* touch screens: icon buttons grow to the 44pt minimum touch target (Apple HIG) */
 @media (pointer: coarse) {
   .corner-button, .play, .entry-action, .retry { width: 44px; height: 44px; }
-  .entry-hanzi { padding-right: 11.25rem; }
+  .entry-hanzi { padding-right: 14.375rem; }
   .play { margin: -10px 0 -10px 0.125rem; }
 }
 
@@ -513,6 +513,9 @@ h1 {
   .card { padding: 1.25rem; }
   h1 { font-size: 1.375rem; }
   .entry-hanzi { font-size: 2rem; }
+  /* phones: the five actions take their own row above the headword, which gets the full width */
+  .entry-actions { position: static; justify-content: flex-end; margin: -0.5rem -0.5rem 0.25rem; }
+  .entry-hanzi { padding-right: 0; }
   .facts, .relations { grid-template-columns: 4.5rem 1fr; }
 }
 

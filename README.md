@@ -16,14 +16,17 @@ Live: <https://taigikeyboard.tw/kautian-mirror/>
   詞彙比較 (per-accent vocabulary tables; both tables also show converted POJ / 方音符號), word audio
   (fetched only when the speaker button is clicked)
 - Entry actions: 收藏 (bookmark), copy the headword (`漢字 台羅`), share the entry link (system share sheet, else
-  clipboard), and a word card — a PNG of the headword, readings and definitions with the source
-  credit, shared as a file where the browser supports it, otherwise downloaded
+  clipboard), a word card (a PNG of the headword, readings and definitions with the source
+  credit, shared as a file where the browser supports it, otherwise downloaded), and a link to the same
+  entry on the official site (new tab)
 - Shareable URLs: `?q=<query>` for a result list, `?id=<entry id>` for an entry (same ids as the
   official site)
 - Left sidebar (collapsed by default; the top-left button docks it on wide screens, a drawer on phones):
   外觀 (自動 / 淺色 / 暗色), 字型 (系統, 粉圓, 芫荽, 源樣明體, 源樣烏體 — the taigikeyboard roster,
-  CJK-subset by `scripts/subset-fonts.sh`), 白話字 / 方音符號 switches, and the 收藏 list. All of it
-  lives in this browser's localStorage only
+  CJK-subset by `scripts/subset-fonts.sh`), 白話字 / 方音符號 switches, dropdown switches (釋義, 俗語,
+  異用字, 例句, 又唸作／合音唸作 — the `?q=` results page always lists everything), 相關網站 links
+  (台語群眾辭典, converter, keyboard home) and the 收藏 list. Settings and 收藏 live in this browser's
+  localStorage only
 - SEO: `dist/sitemap.xml` lists home + every entry URL (entry pages are client-rendered, so
   crawlers can't reach them by links); result pages, missing entries and errors get `noindex`
 

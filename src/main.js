@@ -220,7 +220,8 @@ async function updateSuggestions() {
   }
   const headwords = engine.query(query, { limit: CONFIG.LIMIT, recencyRank: recency.rankOf });
   // 選單顯示 俗語 / 異用字 / 例句 switches (src/settings.js → <html data-*>); the ?q= results page
-  // always lists 俗諺, 異用字 hits and 例句
+  // always lists 俗諺, 異用字 hits and 例句. A result row is the best-ranked form of its entry, so an entry
+  // whose 異用字 spelling outranks its 正字 hit is dropped with it
   const { suggestProverbs, suggestVariants, suggestExamples } = document.documentElement.dataset;
   if (suggestProverbs === "off") headwords.results = headwords.results.filter((res) => !res.proverb);
   if (suggestVariants === "off") headwords.results = headwords.results.filter((res) => res.via?.kind !== "variant");

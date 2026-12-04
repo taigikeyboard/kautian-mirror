@@ -24,7 +24,8 @@ const SUTIAN_SVG = `<svg viewBox="0 0 20 20" aria-hidden="true">
   <path d="M11.5 3.5h5v5M16.5 3.5 9.5 10.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M14.5 11.5v3.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
 </svg>`;
-const SUTIAN_LABEL = "連去教典";
+// target="_blank": the label says so, as screen readers do not announce a new tab
+const SUTIAN_LABEL = "連去教典（開新分頁）";
 const sutianHref = (id) => `https://sutian.moe.edu.tw/und-hani/su/${id}/`;
 const DONE_SVG = `<svg viewBox="0 0 20 20" aria-hidden="true">
   <path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
