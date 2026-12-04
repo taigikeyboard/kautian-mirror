@@ -459,11 +459,11 @@ h1 {
 }
 .facts dt, .relations dt { color: var(--secondary); font-size: 0.9375rem; }
 .facts dd { overflow-wrap: anywhere; }
-/* 近義 / 反義 / 又見音: linked and unlinked targets alike, spaced apart; unlinked ones grey */
-.relation-list { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
+/* 近義 / 反義 / 又見音: targets flow inline, 、-separated (render.js); unlinked ones grey */
 .relation-list span { color: var(--secondary); }
-/* a target with its POJ / 方音符號: tighter than the gap between targets, so each reading stays with its word */
-.relation-list .reading-set { column-gap: 0.5rem; }
+/* a target's POJ / 方音符號 follow it inline, before the next 、 */
+.relation-list .reading-set { display: inline; }
+.relation-list .reading-alt { margin-left: 0.5em; white-space: nowrap; }
 .dialects, .comparison { border-collapse: collapse; }
 .dialects th, .comparison th { padding: 0 1.5rem 0.25rem 0; color: var(--secondary); font-size: 0.9375rem; font-weight: 400; text-align: left; vertical-align: top; }
 .dialects td { padding: 0 0 0.25rem; }

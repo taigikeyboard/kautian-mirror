@@ -142,7 +142,9 @@ function definitionNode(text) {
 
 function relationLinks(relations) {
   const dd = el("dd", "relation-list");
-  for (const [entryId, label, poj, tps] of relations) {
+  relations.forEach(([entryId, label, poj, tps], i) => {
+    // 、 between targets, like the 異用字 row
+    if (i) dd.append("、");
     let target = el("span", "", label);
     if (entryId !== null) {
       target = el("a", "", label);
@@ -150,7 +152,7 @@ function relationLinks(relations) {
     }
     // a target with readings shows them like a 語音差異 reading
     dd.append(poj || tps ? readingSet(target, poj, tps) : target);
-  }
+  });
   return dd;
 }
 
