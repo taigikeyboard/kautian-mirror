@@ -439,5 +439,18 @@ export function createEngine(packed) {
     return { mode, truncated, results: finalize(tiers, limit, recencyRank) };
   }
 
-  return { query, randomMainId, randomProverbId, size: n };
+  // Every TL reading of a headword spelled exactly `hanzi` (行 → kiânn, hîng, hâng, hīng, lîng):
+  // each form row, a second reading of one entry included (做 tsò / tsuè), which query() folds
+  // into one result per entry; 語音差異 / 詞彙比較 aliases and 異用字 spellings are left out.
+  // More used entries first, then row order.
+  function readingsOf(hanzi) {
+    const rows = [];
+    searchExact(ixHanzi(), foldHanzi(hanzi), (i) => {
+      if (!(d.flags[i] & FLAG.ALIAS) && !isVariantSpelling(i)) rows.push(i);
+    });
+    rows.sort((a, b) => d.pop[a] - d.pop[b] || a - b);
+    return [...new Set(rows.map((i) => d.tl[i]))];
+  }
+
+  return { query, readingsOf, randomMainId, randomProverbId, size: n };
 }

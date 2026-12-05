@@ -111,11 +111,28 @@ function rowList(rows) {
   return list;
 }
 
+// 讀音 links above the results (reading-filter.js): 全部 = the bare character, current only there
+function readingChoicesNav({ char, readings, isPair, active }) {
+  const nav = el("nav", "reading-choices");
+  nav.setAttribute("aria-label", "讀音");
+  const chip = (label, query, isCurrent) => {
+    const link = el("a", "", label);
+    link.href = searchHref(query);
+    if (isCurrent) link.setAttribute("aria-current", "page");
+    nav.append(link);
+  };
+  chip("全部", char, !isPair);
+  for (const tl of readings) chip(tl, `${char}=${tl}`, tl === active);
+  return nav;
+}
+
 // examples: 例句 hits listed under the headword results (empty until data/examples.json loads)
-export function resultsView(query, { results, error }, examples = []) {
+// choices: readingChoices() for a single-character query, or null
+export function resultsView(query, { results, error }, examples = [], choices = null) {
   if (error) return statusView(regexErrorText(error));
   if (!results.length && !examples.length) return statusView(`「${query}」揣無`);
   const frag = document.createDocumentFragment();
+  if (choices) frag.append(readingChoicesNav(choices));
   if (results.length) frag.append(rowList(results.map(resultRow)));
   if (examples.length) {
     frag.append(el("h2", "results-heading", "例句"), rowList(examples.map((example) => exampleRow(example))));
