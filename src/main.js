@@ -2,6 +2,7 @@
 import { TIER, createEngine } from "../extension/src/search/engine.js";
 import { CONFIG } from "../extension/src/content/config.js";
 import { createRecency } from "../extension/src/content/recency.js";
+import { visibleResults } from "../extension/src/content/settings.js";
 import { createSuggest } from "./suggest.js";
 import { bookmarkRows, entryView, loadingView, resultsView, searchHref, statusView } from "./render.js";
 import { createBookmarks } from "./bookmarks.js";
@@ -344,11 +345,9 @@ async function updateSuggestions() {
   shownChoices = choices;
   // 選單顯示 俗語 / 異用字 / 例句 switches (src/settings.js → <html data-*>); the ?q= results page
   // ignores them (its 全部 lists 俗諺, 異用字 hits and 例句). 詞目 lists headwords only.
-  // A result row is the best-ranked form of its entry, so an entry whose 異用字 spelling outranks
-  // its 正字 hit is dropped with it
   const { suggestProverbs, suggestVariants, suggestExamples } = document.documentElement.dataset;
-  if (suggestProverbs === "off") headwords.results = headwords.results.filter((res) => !res.proverb);
-  if (suggestVariants === "off") headwords.results = headwords.results.filter((res) => res.via?.kind !== "variant");
+  headwords.results = visibleResults(headwords.results,
+    { showProverbs: suggestProverbs !== "off", showVariants: suggestVariants !== "off" });
   if (suggestExamples === "off" || searchMode === "entry") return suggest.render(headwords, [], choices);
   if (exampleSearch) return suggest.render(headwords, exampleSearch.search(query, SUGGEST_EXAMPLES_LIMIT), choices);
   // 例句 still loading: headwords show now, the list re-renders once 例句 arrive

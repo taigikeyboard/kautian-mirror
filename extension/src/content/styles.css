@@ -60,14 +60,29 @@
   text-overflow: ellipsis;
 }
 
-/* basis 0: takes only the room left over, so the headword never shrinks for it */
+/* match hint (headword reading / 正字 / 詞彙比較 word) and 華語釋義 */
+.stnp-via,
 .stnp-gloss {
   color: #6b7280;
   font-size: 0.8em;
   min-width: 0;
-  flex: 1 1 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* the hint shrinks before the headword does */
+.stnp-via {
+  flex: 0 1 auto;
+}
+
+/* basis 0: takes only the room left over, so the headword never shrinks for it */
+.stnp-gloss {
+  flex: 1 1 0;
+}
+
+/* sets the 華語釋義 apart from a 詞彙比較 hint's hanzi right before it (尪仔冊 ang-á-tsheh | 漫畫書), as the site */
+.stnp-gloss::before {
+  content: "| ";
 }
 
 /* 🎲 random-entry button beside the「搜尋」label: plain inline glyph,

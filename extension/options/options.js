@@ -3,12 +3,20 @@
 const DEFAULT_SETTINGS = {
   showPoj: true,
   showTps: false,
+  showGloss: true,
+  showProverbs: true,
+  showVariants: true,
+  showReadingHint: true,
+  zhuyinOrVowel: true,
   showRandomWord: true,
   showRandomProverb: true,
   fontScale: 85,
 };
 
-const TOGGLE_KEYS = ["showPoj", "showTps", "showRandomWord", "showRandomProverb"];
+const TOGGLE_KEYS = [
+  "showPoj", "showTps", "showGloss", "showProverbs", "showVariants", "showReadingHint",
+  "zhuyinOrVowel", "showRandomWord", "showRandomProverb",
+];
 const scaleRadios = [...document.querySelectorAll('input[name="fontScale"]')];
 
 chrome.storage.sync.get(DEFAULT_SETTINGS, (stored) => {

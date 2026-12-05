@@ -2,6 +2,7 @@
 // Principles: <a href> result rows, textContent instead of innerHTML,
 // keydown/pointerdown each bound exactly once at init, full ARIA combobox pattern.
 // Keep status messages brief and clear in English.
+import { DEFAULT_SETTINGS } from "./settings.js";
 
 const MAX_DROPDOWN_HEIGHT = 420;
 const VIEWPORT_GAP = 8;
@@ -10,12 +11,22 @@ export function dropdownMaxHeight(inputBottom, viewportHeight) {
   return Math.max(0, Math.min(MAX_DROPDOWN_HEIGHT, viewportHeight - inputBottom - VIEWPORT_GAP));
 }
 
+// Text of the grey match hint naming the headword form a typed form replaced (engine matchedVia),
+// as the site's row-via (src/render.js): the headword reading for a 又唸作-type / 語音差異 hit
+// (POJ / 方音符號 per settings), hanzi + 台羅 for 詞彙比較, the 正字 for 異用字
+export function viaHintText({ kind, text, tl, poj, tps }, { showPoj, showTps }) {
+  if (kind === "reading" || kind === "dialect") {
+    return [text, showPoj && poj && poj !== text ? poj : "", showTps ? tps : ""].filter(Boolean).join(" ");
+  }
+  return tl ? `${text} ${tl}` : text;
+}
+
 export function createUI({
   input,
   buildHref,
   onFill,
   onSelect = () => {},
-  getSettings = () => ({ showPoj: true, showTps: false, fontScale: 85 }),
+  getSettings = () => DEFAULT_SETTINGS,
 }) {
   const listId = "stnp-listbox";
   const box = document.createElement("div");
@@ -140,8 +151,14 @@ export function createUI({
         tps.textContent = res.tps;
         row.append(tps);
       }
+      if (res.via && (res.via.kind !== "reading" || settings.showReadingHint)) {
+        const hint = document.createElement("span");
+        hint.className = "stnp-via";
+        hint.textContent = viaHintText(res.via, settings);
+        row.append(hint);
+      }
       // source 華語釋義: tells look-alike rows apart (five 東區 Tang-khu)
-      if (res.gloss) {
+      if (res.gloss && settings.showGloss) {
         const gloss = document.createElement("span");
         gloss.className = "stnp-gloss";
         gloss.textContent = res.gloss;

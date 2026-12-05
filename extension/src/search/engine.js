@@ -234,7 +234,7 @@ export function createEngine(packed) {
       main: (d.flags[h] & FLAG.MAIN) !== 0,
       variant: (d.flags[h] & FLAG.VARIANT) !== 0,
       recent, // recently opened by the user (drives the clock hint in the UI)
-      proverb: PROVERB_RE.test(d.hanzi[h]), // 俗諺 (hidden by the site's 選單顯示 俗語 switch)
+      proverb: PROVERB_RE.test(d.hanzi[h]), // 俗諺 (hidden by the site's / extension's 俗語 switch)
       via: matchedVia(i, h),
     };
   }

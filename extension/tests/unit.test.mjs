@@ -1,6 +1,7 @@
 // Pure-function unit tests (no built data required)
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { classify } from "../src/search/detect.js";
 import { normalizeLatin, foldHanzi, normalizeTps } from "../src/search/normalize.js";
 import { dataFold, queryFold } from "../src/search/zhuyin-fold.js";
@@ -8,8 +9,8 @@ import { boundedDistance, fuzzyThreshold } from "../src/search/fuzzy.js";
 import { hasRegexSyntax, parsePattern } from "../src/search/regex-mode.js";
 import { hasExplicitTpsTone } from "../src/search/derive.js";
 import { CONFIG, extensionResourceUrl } from "../src/content/config.js";
-import { DEFAULT_SETTINGS } from "../src/content/settings.js";
-import { dropdownMaxHeight } from "../src/content/ui.js";
+import { DEFAULT_SETTINGS, visibleResults } from "../src/content/settings.js";
+import { dropdownMaxHeight, viaHintText } from "../src/content/ui.js";
 
 test("dropdown result limit favors broad matching", () => {
   assert.equal(CONFIG.LIMIT, 200);
@@ -126,4 +127,38 @@ test("parsePattern: regex guards", () => {
   assert.equal(parsePattern("[").error, "invalid");
   assert.equal(parsePattern("").error, "empty");
   assert.equal(parsePattern("a".repeat(100)).error, "too-long");
+});
+
+test("match hint text follows the site's row-via, POJ / 方音符號 per the display switches", () => {
+  const dialect = { kind: "dialect", text: "khì", poj: "khì", tps: "ㄎㄧ˪" };
+  assert.equal(viaHintText(dialect, { showPoj: true, showTps: false }), "khì");
+  assert.equal(viaHintText(dialect, { showPoj: true, showTps: true }), "khì ㄎㄧ˪");
+  const reading = { kind: "reading", text: "tsiū-án-ne", poj: "chiū-án-ne", tps: "ㄐㄧㅜ˫ ㄢˋ ㄋㆤ" };
+  assert.equal(viaHintText(reading, { showPoj: true, showTps: false }), "tsiū-án-ne chiū-án-ne");
+  assert.equal(viaHintText(reading, { showPoj: false, showTps: false }), "tsiū-án-ne");
+  const comparison = { kind: "comparison", text: "尪仔冊", tl: "ang-á-tsheh" };
+  assert.equal(viaHintText(comparison, { showPoj: true, showTps: true }), "尪仔冊 ang-á-tsheh");
+  assert.equal(viaHintText({ kind: "variant", text: "甲" }, { showPoj: true, showTps: true }), "甲");
+});
+
+test("俗語 / 異用字 switches drop their rows; everything shows by default", () => {
+  const rows = [
+    { id: 1, proverb: false, via: null },
+    { id: 2, proverb: true, via: null },
+    { id: 3, proverb: false, via: { kind: "variant", text: "甲" } },
+    { id: 4, proverb: false, via: { kind: "dialect", text: "khì" } },
+  ];
+  const ids = (settings) => visibleResults(rows, settings).map((res) => res.id);
+  assert.deepEqual(ids(DEFAULT_SETTINGS), [1, 2, 3, 4]);
+  assert.deepEqual(ids({ ...DEFAULT_SETTINGS, showProverbs: false }), [1, 3, 4]);
+  assert.deepEqual(ids({ ...DEFAULT_SETTINGS, showVariants: false }), [1, 2, 4]);
+});
+
+test("options page defaults match the content script's", () => {
+  const source = readFileSync(new URL("../options/options.js", import.meta.url), "utf8");
+  const block = source.match(/const DEFAULT_SETTINGS = (\{[^}]*\});/)[1];
+  const optionDefaults = Function(`return ${block}`)();
+  const { rememberRecent, ...contentDefaults } = DEFAULT_SETTINGS; // no options-page switch
+  assert.equal(rememberRecent, true);
+  assert.deepEqual(optionDefaults, contentDefaults);
 });

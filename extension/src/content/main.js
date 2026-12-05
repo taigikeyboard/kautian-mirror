@@ -3,7 +3,7 @@
 import { CONFIG, extensionResourceUrl } from "./config.js";
 import { createEngine } from "../search/engine.js";
 import { createUI } from "./ui.js";
-import { watchSettings } from "./settings.js";
+import { visibleResults, watchSettings } from "./settings.js";
 import { createRecency } from "./recency.js";
 
 function getLocale() {
@@ -30,12 +30,14 @@ function init() {
   let pending = ""; // query to re-run once loading finishes
   let pendingRandom = null; // id-picker queued when a click beats data loading
   let timer = 0;
+  // the 俗語 / 異用字 switches emptied (and so hid) the list: a switch flipped back re-lists it
+  let isHiddenBySettings = false;
   const randomBtns = [];
 
   // re-render open results when the user changes display settings
   const getSettings = watchSettings(globalThis.chrome?.storage?.sync, () => {
     syncRandomButtonVisibility();
-    if (engine && ui.visible()) run(input.value);
+    if (engine && (ui.visible() || isHiddenBySettings)) run(input.value);
   });
   const recency = createRecency(globalThis.chrome?.storage?.local);
 
@@ -133,6 +135,7 @@ function init() {
 
   function run(value) {
     const q = value.trim();
+    isHiddenBySettings = false;
     if (!q || !luiEnabled()) {
       ui.hide();
       return;
@@ -144,11 +147,15 @@ function init() {
       return;
     }
     pending = "";
+    const settings = getSettings();
     const out = engine.query(q, {
       limit: CONFIG.LIMIT,
-      recencyRank: getSettings().rememberRecent ? recency.rankOf : undefined,
+      recencyRank: settings.rememberRecent ? recency.rankOf : undefined,
+      zhuyinOrVowel: settings.zhuyinOrVowel,
     });
-    ui.render({ type: "results", ...out });
+    const results = visibleResults(out.results, settings);
+    isHiddenBySettings = !results.length && out.results.length > 0;
+    ui.render({ type: "results", ...out, results });
   }
 
   input.addEventListener("focus", ensureData);
