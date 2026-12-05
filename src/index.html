@@ -128,18 +128,6 @@
       <span class="search-hint" aria-hidden="true">揤 <kbd>/</kbd> 揣字</span>
       <div id="suggest" class="suggest" role="listbox" aria-label="建議" hidden></div>
     </form>
-    <!-- 進階: 漢字 + 讀音 compose a 字=音 query (src/advanced-search.js) -->
-    <div class="advanced">
-      <button type="button" class="advanced-toggle" aria-expanded="false" aria-controls="advanced">進階</button>
-      <form id="advanced" class="advanced-panel" aria-label="進階搜揣" autocomplete="off" hidden>
-        <label>漢字<input name="hanzi" placeholder="行" spellcheck="false" enterkeyhint="search"></label>
-        <label>讀音<input name="reading" placeholder="hîng" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="search"></label>
-        <div class="advanced-footer">
-          <code class="advanced-preview" hidden></code>
-          <button type="submit">搜揣</button>
-        </div>
-      </form>
-    </div>
   </header>
 
   <main id="view" class="card" aria-live="polite"></main>
