@@ -8,6 +8,8 @@ import { filterChoices } from "../src/reading-filter.js";
 const engine = createEngine(JSON.parse(readFileSync(new URL("../extension/data/kautian.min.json", import.meta.url), "utf8")));
 const choicesFor = (query) => filterChoices(query, engine);
 const labels = (choices) => choices.options.map((option) => option.label);
+// 全部 alone: nothing to filter by, the text itself current
+const assertOnlyAll = (query) => assert.deepEqual(choicesFor(query), { options: [{ label: "全部", query: query.trim() }], current: query.trim() }, query);
 
 test("a character lists every headword reading, each a 字=音 query; 全部 current", () => {
   const choices = choicesFor("行");
@@ -26,7 +28,7 @@ test("readings: a second reading of one entry counts (做 tsò / tsuè, 人 lîn
 test("readings: 語音差異 / 詞彙比較 aliases and 異用字 spellings stay out", () => {
   // trace: 去 khìr / khù are 語音差異 aliases of 1395; 到 kàu reaches 甲 as a 異用字 spelling;
   // 老 lǎu is a 詞彙比較 word of another entry
-  assert.equal(choicesFor("去"), null); // khì alone
+  assertOnlyAll("去"); // khì alone
   assert.ok(!labels(choicesFor("甲")).includes("kàu"));
   assert.ok(!labels(choicesFor("老")).includes("lǎu"));
 });
@@ -47,10 +49,8 @@ test("a syllable lists the characters read so, most used first, at most 8", () =
   assert.equal(choicesFor("si").options.length, 9); // 27 characters, capped
 });
 
-test("words, multi-syllable romanization, multi-pair queries and single matches show none", () => {
-  for (const query of ["行為", "kiânn-lōo", "kiann lōo", "行=hîng為=uî", "", "台", "臺=tâi", "ㄎㄧㄚ"]) {
-    assert.equal(choicesFor(query), null, query);
-  }
+test("words, multi-syllable romanization, multi-pair queries and single matches show 全部 alone", () => {
+  for (const query of ["行為", "kiânn-lōo", "kiann lōo", "行=hîng為=uî", "台", "臺=tâi", "ㄎㄧㄚ", " 行為 "]) assertOnlyAll(query);
 });
 
 test("syllables: POJ, ⁿ, capitals and NFD find the same characters; 臺 / 台 count once", () => {
@@ -58,8 +58,8 @@ test("syllables: POJ, ⁿ, capitals and NFD find the same characters; 臺 / 台 
   assert.ok(labels(choicesFor("chia̍h")).includes("食"));
   const tai = labels(choicesFor("tâi"));
   assert.equal(tai.filter((label) => label === "臺" || label === "台").length, 1);
-  assert.equal(choicesFor("kiánn"), null); // 囝 alone
-  assert.equal(choicesFor("tk"), null); // abbreviation, not a syllable
+  assertOnlyAll("kiánn"); // 囝 alone
+  assertOnlyAll("tk"); // abbreviation, not a syllable
 });
 
 test("every 漢字 link finds its character: 驚=kiann lists 驚 first", () => {

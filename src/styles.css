@@ -407,20 +407,24 @@ h1 {
 .results li + li { border-top: 1px solid var(--hairline); }
 .results .row { padding: 0.875rem 0.75rem; }
 /* 讀音 / 漢字 filter links on the dropdown's top edge (render.js filterLinks): sticky over the
-   scrolling rows, flush with the box edges (negative margins undo .suggest's padding); current = filled */
+   scrolling rows, flush with the box edges (negative margins undo .suggest's padding); current = filled.
+   Always there (全部 at least) and one line high, so rows never shift: links that overflow
+   scroll sideways instead of wrapping */
 .filter-links {
   position: sticky;
   z-index: 1;
   top: -0.375rem;
   display: flex;
-  flex-wrap: wrap;
   gap: 0.375rem;
+  overflow-x: auto;
+  scrollbar-width: none;
   margin: -0.375rem -0.375rem 0.375rem;
   padding: 0.625rem 0.875rem;
   border-bottom: 1px solid var(--hairline);
   background: var(--card);
 }
 .filter-links a {
+  flex: none;
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: 999px;

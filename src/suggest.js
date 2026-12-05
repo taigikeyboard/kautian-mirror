@@ -66,14 +66,15 @@ export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, onFilte
   // out: engine query() result { results, error }; errors show on the results page only
   // examples: 例句 hits listed after the headwords, under a non-selectable 例句 label
   // choices: filterChoices() — 讀音 / 漢字 links pinned to the list's top edge (CSS sticky), where
-  // filters usually sit; picking one filters this list in place (onFilter).
+  // filters usually sit; the bar is always there (全部 at least), so rows never shift when links
+  // come and go. Picking one filters this list in place (onFilter).
   // Links, not options, so arrow keys still walk the rows only
-  function render({ results, error }, examples = [], choices = null) {
+  function render({ results, error }, examples = [], choices) {
     clear();
     // a new list starts at its top, not where the previous one was scrolled to
     box.scrollTop = 0;
     if (error || (!results.length && !examples.length)) return hide();
-    if (choices) box.append(filterLinks(choices));
+    box.append(filterLinks(choices));
     results.forEach((res) => addOption(resultRow(res)));
     if (examples.length) {
       const heading = el("div", "suggest-heading", "例句");
@@ -82,8 +83,8 @@ export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, onFilte
       examples.forEach((example) => addOption(exampleRow(example, { isCompact: true })));
     }
     show();
-    // arrow-key scrolling keeps the active row clear of the sticky links (they may wrap to two lines)
-    box.style.scrollPaddingTop = choices ? `${box.firstElementChild.offsetHeight}px` : "";
+    // arrow-key scrolling keeps the active row clear of the sticky links bar
+    box.style.scrollPaddingTop = `${box.firstElementChild.offsetHeight}px`;
   }
 
   input.addEventListener("keydown", (ev) => {
