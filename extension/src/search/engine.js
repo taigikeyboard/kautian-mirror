@@ -3,7 +3,7 @@
 // Pure-function module — no DOM, no chrome APIs; testable directly in Node.
 import { classify } from "./detect.js";
 import { normalizeLatin, foldHanzi, normalizeTps } from "./normalize.js";
-import { deriveTlNotone, derivePojNotone, deriveTpsNotone, fuseTps, hasExplicitTpsTone, spaceTps, SYLLABLE_SEP_RE } from "./derive.js";
+import { deriveTlNotone, derivePojNotone, deriveTpsNotone, fuseTps, hasExplicitTpsTone, spaceTps, SYLLABLE_SEP_RE, tpsDigitTones } from "./derive.js";
 import { queryFold, dataFold } from "./zhuyin-fold.js";
 import { fuzzyScan } from "./fuzzy.js";
 import { hasRegexSyntax, parsePattern, regexScan } from "./regex-mode.js";
@@ -386,10 +386,12 @@ export function createEngine(packed) {
     }
   }
 
-  function queryBopomofo(input, tiers) {
+  // input: TPS with tone digits already turned into marks (tpsDigitTones); hasDigitTone: it had
+  // some — a typed 1 or 4 leaves no mark yet still names the tone (ㄒㄧ1 = tone 1 only)
+  function queryBopomofo(input, hasDigitTone, tiers) {
     // Toned-exact: TPS with tone marks (or none = tone 1) matches tps_num;
     // unmarked input shares the EXACT tier, as in queryLatin
-    const hasTone = hasExplicitTpsTone(input);
+    const hasTone = hasDigitTone || hasExplicitTpsTone(input);
     searchExact(ixToned(), fuseTps(input), (i) =>
       add(tiers, i, hasTone ? TIER.TONED : TIER.EXACT));
     if (hasTone) return;
@@ -411,6 +413,7 @@ export function createEngine(packed) {
     const tiers = new Map();
     const isRegex = hasRegexSyntax(input);
     let scanInput = input;
+    let generated = 0;
     if (!isRegex) {
       if (mode === "hanzi") {
         // Literal search still runs: some headwords contain Latin (gat-lá油)
@@ -419,8 +422,10 @@ export function createEngine(packed) {
         if (mixed) queryMixed(mixed, tiers);
       }
       else if (mode === "bopomofo") {
-        queryBopomofo(input, tiers);
-        scanInput = fuseTps(input); // the scanned tps column is fused (≡ CSV tps_num)
+        const digitToned = tpsDigitTones(input);
+        queryBopomofo(digitToned?.tps ?? input, Boolean(digitToned), tiers);
+        scanInput = digitToned?.scan ?? fuseTps(input); // the scanned tps column is fused (≡ CSV tps_num)
+        generated = digitToned?.lookahead.length ?? 0;
       }
       else {
         queryLatin(input, tiers);
@@ -429,7 +434,7 @@ export function createEngine(packed) {
       }
     }
 
-    const { re, error } = parsePattern(scanInput);
+    const { re, error } = parsePattern(scanInput, { generated });
     if (error) return { mode, results: [], error };
     const { truncated } = regexScan(
       { tl: d.tl, tlNum: d.tlNum, tlNotone, poj: d.poj, tps: d.tps, hanzi: d.hanzi },

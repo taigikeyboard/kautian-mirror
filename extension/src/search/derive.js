@@ -45,6 +45,37 @@ export function deriveTpsNotone(tps) {
   return tps.normalize("NFC").replace(TPS_TONE_RE, "");
 }
 
+// TPS typed with Tâi-lô tone digits (ㄒㄧ1, ㄒㄧㆷ4, ㄏㄛ2ㄙㆤ3), read as the converter writes the
+// tones (vendor tables.js ZHUYIN_TONES): 1 and 4 carry no mark, 8 is the dot above (U+0307).
+// A digit counts only where its tone can be: 4 after a stop coda ㆴㆵㆷㆻ, 8 after any letter,
+// the rest after a non-stop letter (ㄒㄧ4 / ㄒㄧㆷ1 stay as typed and match nothing toned).
+// → null without such a digit, else { tps: the marked form for the exact / toned lookups,
+// scan: a regex over the fused tps column (≡ CSV tps_num), lookahead: the part of scan this
+// function wrote (the regex length cap measures what was typed) }. Mid-query the next typed
+// letter already pins a markless syllable; a final 1 / 4 gets a lookahead instead: 1 needs the
+// end, a next initial or a non-Zhuyin character (ㄒㄧ1 skips ㄒㄧˊ, ㄒㄧㆷ, ㄒㄧㆫ; keeps
+// ㄒㄧㄍㄨㄚ si-kua; loses a vowel-initial next syllable, ki1-á ㄍㄧㄚˋ, ambiguous when fused),
+// 4 anything but the tone-8 dot (ㄒㄧㆷ4 skips ㄒㄧㆷ̇)
+const TPS_LETTER = "\\u3100-\\u312f\\u31a0-\\u31bf";
+const STOP_CODAS = "ㆴㆵㆷㆻ";
+const TPS_DIGIT_SOURCE = `(?<=[${STOP_CODAS}])[48]|(?<=[${TPS_LETTER}])(?<![${STOP_CODAS}])[12356789]`;
+const TPS_DIGIT_TONE_RE = new RegExp(TPS_DIGIT_SOURCE, "g");
+const HAS_TPS_DIGIT_TONE_RE = new RegExp(TPS_DIGIT_SOURCE);
+const FINAL_TPS_DIGIT_TONE_RE = new RegExp(`(?:${TPS_DIGIT_SOURCE})\\s*$`);
+const TPS_DIGIT_MARKS = { 1: "", 2: "ˋ", 3: "˪", 4: "", 5: "ˊ", 6: "ˇ", 7: "˫", 8: "̇", 9: "ˆ" };
+const TPS_INITIALS = "ㄅㄆㄇㆠㄉㄊㄋㄌㄍㄎㆣㄏㄗㄘㄙㄐㄑㄒㆡㆢㄫ";
+const FINAL_LOOKAHEAD = {
+  1: `(?=$|[${TPS_INITIALS}]|[^${TPS_LETTER}\\u0300-\\u036fˊˇˋ˪˫ˆ])`,
+  4: "(?!\\u0307)",
+};
+export function tpsDigitTones(input) {
+  if (!HAS_TPS_DIGIT_TONE_RE.test(input)) return null;
+  const tps = input.replace(TPS_DIGIT_TONE_RE, (digit) => TPS_DIGIT_MARKS[digit]);
+  const finalDigit = input.match(FINAL_TPS_DIGIT_TONE_RE)?.[0].trim();
+  const lookahead = FINAL_LOOKAHEAD[finalDigit] ?? "";
+  return { tps, scan: fuseTps(tps) + lookahead, lookahead };
+}
+
 export function hasExplicitTpsTone(tps) {
   return TPS_EXPLICIT_TONE_RE.test(tps.normalize("NFD"));
 }

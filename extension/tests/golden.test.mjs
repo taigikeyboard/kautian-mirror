@@ -490,3 +490,22 @@ test("partial toned TPS reaches rows whose reading has a neutral tone", () => {
   assert.ok(hanzis(engine.query("ㄉㆭˋㄎㆨ")).includes("轉去"));
   assert.ok(hanzis(engine.query("ㄌㄠ˫ㄎㄧ˪ㄚ")).includes("老去矣"));
 });
+
+test("TPS with Tâi-lô tone digits reads as the marked form; 1 / 4 name their tone", () => {
+  const ids = (q) => engine.query(q, { limit: 2000 }).results.map((x) => x.i);
+  for (const [digits, marks] of [["ㄒㄧ5", "ㄒㄧˊ"], ["ㄒㄧ7", "ㄒㄧ˫"], ["ㄒㄧㆷ8", "ㄒㄧㆷ̇"], ["ㄏㄛ2ㄙㆤ3", "ㄏㄛˋㄙㆤ˪"], ["ㄏㄛ2 ㄙㆤ3", "ㄏㄛˋ ㄙㆤ˪"], ["ㄏㄛ2ㄙ", "ㄏㄛˋㄙ"], ["ㄍㄧ1ㄚ2", "ㄍㄧㄚˋ"]]) {
+    assert.deepEqual(ids(digits), ids(marks), digits);
+  }
+  // tone 1 / 4 have no mark: every hit, toned-exact or scanned, holds a si1 / sih4 syllable
+  const syllables = (x) => x.tl.toLowerCase().split(/[-\s]+/);
+  for (const [q, syllable] of [["ㄒㄧ1", "si"], ["ㄒㄧㆷ4", "sih"]]) {
+    const r = engine.query(q, { limit: 2000 });
+    assert.equal(r.results[0].tier, TIER.TONED, q);
+    assert.ok(r.results.every((x) => syllables(x).includes(syllable)), q);
+  }
+  assert.ok(engine.query("ㄒㄧ1", { limit: 2000 }).results.some((x) => x.hanzi === "詩"));
+  // two tone-1 syllables: only the last needs a lookahead, so the regex length cap holds
+  assert.equal(engine.query("ㄒㄧ1ㄍㄨㄚ1").results[0]?.hanzi, "詩歌");
+  // a digit where its tone cannot be (4 after an open syllable) stays as typed
+  assert.ok(engine.query("ㄒㄧ4").results.every((x) => x.tier !== TIER.TONED));
+});

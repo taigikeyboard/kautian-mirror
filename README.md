@@ -11,7 +11,8 @@ Live: <https://taigikeyboard.tw/kautian-mirror/>
 - One search box with live suggestions: Hanzi, Tâi-lô (tone marks, tone numbers, or toneless),
   Pe̍h-ōe-jī, mixed Hanji and romanization (`bē赴` / `be7赴` / `袂hù` → 袂赴),
   a character pinned to its reading (`行=hîng` → 行為, 旅行; not 行路 kiânn-lōo),
-  Zhuyin keyboard input, Taiwanese Phonetic Symbols, abbreviations, raw regex
+  Zhuyin keyboard input, Taiwanese Phonetic Symbols (tone marks or Tâi-lô tone numbers: `ㄒㄧ1`,
+  `ㄒㄧㆷ4`), abbreviations, raw regex
 - Entry pages: readings (TL + auto-converted POJ and 方音符號), senses, examples, alternative readings,
   variant characters, 又見音 (same-hanzi entries), synonyms and antonyms, 語音差異 (accent readings),
   詞彙比較 (per-accent vocabulary tables; both tables also show converted POJ / 方音符號), word audio

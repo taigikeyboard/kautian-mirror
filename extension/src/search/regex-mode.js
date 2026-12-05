@@ -13,11 +13,12 @@ export function hasRegexSyntax(input) {
   return REGEX_SYNTAX_RE.test(input);
 }
 
-// input → { re } or { error }
-export function parsePattern(input) {
+// input → { re } or { error }; generated: how much of input the engine wrote itself (a
+// lookahead after typed TPS), left out of the length cap, which guards what people type
+export function parsePattern(input, { generated = 0 } = {}) {
   const pat = input.trim();
   if (!pat) return { error: "empty" };
-  if (pat.length > MAX_PATTERN_LEN) return { error: "too-long" };
+  if (pat.length - generated > MAX_PATTERN_LEN) return { error: "too-long" };
   for (const flags of ["iu", "i"]) {
     try {
       return { re: new RegExp(pat, flags) };

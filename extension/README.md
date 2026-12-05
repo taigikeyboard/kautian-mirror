@@ -6,7 +6,8 @@ Education's [Dictionary of Frequently-Used Taiwan Taiwanese](https://sutian.moe.
 ## Features
 
 - Tâi-lô with tone marks or tone numbers
-- Pe̍h-ōe-jī (POJ), Hanzi, and Taiwanese Phonetic Symbols (TPS)
+- Pe̍h-ōe-jī (POJ), Hanzi, and Taiwanese Phonetic Symbols (TPS), with tone marks or Tâi-lô tone
+  numbers (`ㄒㄧ1` = tone 1 only, `ㄒㄧㆷ4`)
 - Mixed Hanji and romanization: `bē赴`, `be7赴`, or `袂hù` → 袂赴 (`bē-hù`)
 - A character pinned to its reading: `行=hîng` → 行為, 旅行 (not 行路 `kiânn-lōo`)
 - Approximate lookup from a standard Zhuyin keyboard
