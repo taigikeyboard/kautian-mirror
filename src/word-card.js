@@ -16,7 +16,7 @@ const STYLES = {
   exampleMandarin: { size: 34, weight: 400, color: COLORS.secondary, lineHeight: 1.5 },
   credit: { size: 28, weight: 400, color: COLORS.secondary, lineHeight: 1.5 },
 };
-// CC BY-ND attribution, worded like the sidebar footer
+// CC BY-ND attribution, worded like the site footer
 const CREDIT = "資料來源：教育部《臺灣台語常用詞辭典》，CC BY-ND 3.0 TW";
 // space the credit line takes at the bottom, below the content's own padding
 const CREDIT_HEIGHT = 48;

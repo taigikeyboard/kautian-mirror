@@ -520,10 +520,9 @@ h1 {
 .sense .relations { margin-top: 0.75rem; }
 
 
-/* --- sidebar footer: at the sidebar's foot (margin-top: auto in its flex column), as
-   taigikeyboard.tw/web/ style.css footer / .social-links --- */
-.sidebar-footer {
-  flex: none;
+/* --- page footer, and the sidebar's foot (margin-top: auto in its flex column) with the
+   project's social links, as taigikeyboard.tw/web/ style.css footer / .social-links --- */
+.footer, .sidebar-footer {
   margin-top: auto;
   padding-top: 2.5rem;
   color: var(--secondary);
@@ -531,9 +530,10 @@ h1 {
   letter-spacing: -0.01em;
   text-align: center;
 }
-.sidebar-footer p { margin: 0.25rem 0 0; }
-.sidebar-footer a { color: var(--secondary); transition: color 0.2s; }
-.sidebar-footer a:hover { color: var(--text); text-decoration: none; }
+.sidebar-footer { flex: none; }
+.footer p { margin: 0.25rem 0; }
+:is(.footer, .sidebar-footer) a { color: var(--secondary); transition: color 0.2s; }
+:is(.footer, .sidebar-footer) a:hover { color: var(--text); text-decoration: none; }
 .social-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; }
 .social-links a { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; }
 .social-links a svg { flex: none; width: 15px; height: 15px; }
