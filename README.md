@@ -24,7 +24,8 @@ Live: <https://taigikeyboard.tw/kautian-mirror/>
   entry on the official site (new tab)
 - Shareable URLs: `?q=<query>` for a result list, `?id=<entry id>` for an entry (same ids as the
   official site)
-- Left sidebar (collapsed by default; the top-left button docks it on wide screens, a drawer on phones):
+- Left sidebar (collapsed by default; the top-left button docks it on wide screens, a drawer on phones;
+  groups fold under their titles, as on taigikeyboard.tw/web/):
   外觀 (自動 / 淺色 / 暗色), 字型 (系統, 粉圓, 芫荽, 源樣明體, 源樣烏體 — the taigikeyboard roster,
   CJK-subset by `scripts/subset-fonts.sh`), ㄜ 對應 or switch (off: a typed Zhuyin ㄜ reads as ㄛ, or readings
   left out), 白話字 / 方音符號 switches, dropdown switches (釋義, 俗語,

@@ -55,8 +55,11 @@
         </svg>
       </button>
     </div>
-    <!-- the markup's selected / checked values are the defaults (src/settings.js) -->
+    <!-- the markup's selected / checked values are the defaults (src/settings.js). Each group folds
+         under its title, closed by default, as on taigikeyboard.tw/web/ -->
     <form id="settings" class="settings" aria-label="設定">
+      <details class="sidebar-section">
+      <summary>一般</summary>
       <label class="setting">外觀
         <select name="theme">
           <option value="auto" selected>自動</option>
@@ -73,15 +76,19 @@
           <option value="genyogothic">源樣烏體</option>
         </select>
       </label>
+      </details>
       <!-- 注音 ㄜ also finds the or / er vowel (hór, serè); off, ㄜ reads as ㄛ (o) for those who
            say o where others say or — dropdown and results page alike (engine query zhuyinOrVowel) -->
-      <div class="settings-heading">方音符號</div>
+      <details class="sidebar-section">
+      <summary>方音符號</summary>
       <label class="setting">ㄜ 對應 or
         <input type="checkbox" name="zhuyinOrVowel" role="switch" checked>
       </label>
+      </details>
       <!-- 選單顯示: 白話字 / 方音符號 apply site-wide; the rest only show or hide parts of the
            search-as-you-type dropdown — the ?q= results page always lists everything -->
-      <div class="settings-heading">選單顯示</div>
+      <details class="sidebar-section">
+      <summary>選單顯示</summary>
       <label class="setting">白話字
         <input type="checkbox" name="poj" role="switch" checked>
       </label>
@@ -103,13 +110,14 @@
       <label class="setting">又唸作／合音唸作
         <input type="checkbox" name="suggestReading" role="switch" checked>
       </label>
+      </details>
     </form>
     <!-- every other app and site of the project, this one left out: the same list, names (i18n
          web.json hanji), order and new-tab links as 其他資源 on taigikeyboard.tw/web/, which leaves
          itself (簿仔紙) out instead; keep the two in step -->
-
+    <details class="sidebar-section">
+    <summary id="links-heading">其他資源</summary>
     <nav class="site-links" aria-labelledby="links-heading">
-      <div id="links-heading" class="settings-heading">其他資源</div>
       <a href="https://taigikeyboard.tw/" target="_blank" rel="noopener">台語齒盤電腦版</a>
       <a href="https://apps.apple.com/app/id6751871806" target="_blank" rel="noopener">台語齒盤 iOS</a>
       <a href="https://play.google.com/store/apps/details?id=com.siansiansu.taigikeyboard" target="_blank" rel="noopener">台語齒盤 Android</a>
@@ -119,6 +127,7 @@
       <a href="https://taigikeyboard.tw/community-dictionary/" target="_blank" rel="noopener">台語群眾辭典</a>
       <a href="https://taigikeyboard.tw/translate/" target="_blank" rel="noopener">台語齒盤翻譯校對計畫</a>
     </nav>
+    </details>
     <!-- 收藏: filled by main.js, hidden while empty; below the settings so the list can grow -->
     <nav id="bookmarks" class="bookmarks" aria-label="收藏" hidden></nav>
   </aside>
