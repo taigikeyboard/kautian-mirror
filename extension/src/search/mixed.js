@@ -4,7 +4,9 @@ import { foldHanzi, normalizeLatin } from "./normalize.js";
 import { deriveTlNotone, derivePojNotone, SYLLABLE_SEP_RE } from "./derive.js";
 
 const HAN_RE = /\p{Script=Han}/u;
-const TOKEN_RE = /\p{Script=Han}+|[\p{Script=Latin}\p{M}0-9ⁿᴺ]+(?:[-\s·'’]+[\p{Script=Latin}\p{M}0-9ⁿᴺ]+)*/gu;
+// 行=hîng pins one character to one syllable at the same position (行為 hîng-uî, not 行路 kiânn-lōo);
+// the reading is one syllable, and a CJK input mode's fullwidth ＝ works too
+const TOKEN_RE = /(?<pairChar>\p{Script=Han})\s*[=＝]\s*(?<pairReading>[\p{Script=Latin}\p{M}0-9ⁿᴺ]+)|(?:\p{Script=Han}(?!\s*[=＝]))+|[\p{Script=Latin}\p{M}0-9ⁿᴺ]+(?:[-\s·'’]+[\p{Script=Latin}\p{M}0-9ⁿᴺ]+)*/gu;
 const SEPARATOR_RE = /^[-\s·'’]*$/u;
 const TONE_AFTER_RE = /^[0-9\p{M}]/u;
 
@@ -16,7 +18,11 @@ export function parseMixed(input) {
   for (const match of text.matchAll(TOKEN_RE)) {
     if (!SEPARATOR_RE.test(text.slice(end, match.index))) return null;
     const value = match[0];
-    if (HAN_RE.test(value)) {
+    const { pairChar, pairReading } = match.groups;
+    if (pairChar) {
+      hanji.push(pairChar);
+      tokens.push({ char: pairChar, reading: normalizeLatin(pairReading) });
+    } else if (HAN_RE.test(value)) {
       hanji.push(value);
       tokens.push(...Array.from(value, (char) => ({ char })));
     } else {
@@ -24,11 +30,11 @@ export function parseMixed(input) {
     }
     end = match.index + value.length;
   }
-  if (!SEPARATOR_RE.test(text.slice(end)) || !hanji.length || !tokens.some((t) => t.tlKey)) return null;
+  if (!SEPARATOR_RE.test(text.slice(end)) || !hanji.length || !tokens.some((t) => t.tlKey || t.reading)) return null;
   return {
     tokens,
     // TONED tier only when every roman run carries a tone (bē赴tshi is EXACT)
-    allToned: tokens.every((t) => t.char || t.hasTone),
+    allToned: tokens.every((t) => t.reading ? t.reading.hasTone : (t.char || t.hasTone)),
     anchor: hanji.reduce((a, b) => a.length >= b.length ? a : b),
   };
 }
@@ -77,6 +83,17 @@ function tonedEnds(token, row, pos) {
   return ends;
 }
 
+// How the syllable at pos matches a typed reading: "exact", "partial" (the reading is a
+// prefix of it, as while typing) or null. Toned input must match the tone (TL, POJ or
+// TL digits), toneless input any tone.
+function syllableMatch(reading, { tls, pojs, nums, tlKeys, pojKeys }, pos) {
+  const forms = reading.hasTone ? [tls[pos], pojs[pos], nums[pos]] : [tlKeys[pos], pojKeys[pos]];
+  const typed = reading.hasTone ? [reading.toned, reading.tonedTl] : [reading.tlKey, reading.pojKey];
+  if (forms.some((form) => typed.includes(form))) return "exact";
+  if (forms.some((form) => typed.some((text) => form.startsWith(text)))) return "partial";
+  return null;
+}
+
 // → exact | prefix | splitPrefix | substring | null
 export function matchMixed(query, row) {
   if (!row) return null;
@@ -95,7 +112,11 @@ export function matchMixed(query, row) {
       const next = new Set();
       for (const pos of positions) {
         if (token.char) {
-          if (chars[pos] === token.char) next.add(pos + 1);
+          if (chars[pos] !== token.char) continue;
+          const syllable = token.reading ? syllableMatch(token.reading, row, pos) : "exact";
+          if (syllable === "exact") next.add(pos + 1);
+          // only the final pair may stop within its syllable (行=hî while typing hîng)
+          else if (syllable === "partial" && last) record(start, pos + 1, true);
           continue;
         }
         if (token.hasTone) {

@@ -306,6 +306,22 @@ test("mixed Hanji and romanization: partially toned runs, and TONED needs every 
   assert.equal(engine.query("bē赴tshī").results.find((x) => x.hanzi === "袂赴市")?.tier, TIER.TONED);
 });
 
+test("字=音: 行=hîng pins 行 to hîng at any position, never another reading of 行", () => {
+  const r = engine.query("行=hîng", { limit: 200 }).results;
+  assert.deepEqual([r[0].hanzi, r[0].tl, r[0].tier], ["行", "hîng", TIER.TONED]);
+  const tl = (hanzi) => r.find((x) => x.hanzi === hanzi)?.tl;
+  assert.equal(tl("行為"), "hîng-uî");
+  assert.equal(tl("旅行"), "lú-hîng");
+  assert.equal(tl("草山行館"), "tsháu-suann hîng-kuán");
+  for (const other of ["行路", "銀行", "德行"]) assert.equal(tl(other), undefined, other); // kiânn / hâng / hīng
+  // toneless = any tone; TL digits; spaces around =; a pair after a Hanji run; a pair before more text
+  assert.ok(engine.query("行=hing", { limit: 200 }).results.some((x) => x.hanzi === "德行"));
+  assert.equal(engine.query("行=hing5").results[0]?.tl, "hîng");
+  assert.equal(engine.query("行 = hîng").results[0]?.tl, "hîng");
+  assert.deepEqual(engine.query("銀行=hâng").results.map((x) => x.tl), ["gîn-hâng"]);
+  assert.deepEqual(engine.query("行=hîng為").results.map((x) => x.tl), ["hîng-uî"]);
+});
+
 test("mixed Hanji and romanization: headwords spelled with Latin keep literal Hanzi matching", () => {
   for (const q of ["gat-lá油", "ló-lí仔", "xx姊仔"]) {
     const tier = engine.query(q).results.find((x) => x.hanzi === q)?.tier;

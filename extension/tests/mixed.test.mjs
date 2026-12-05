@@ -64,3 +64,35 @@ test("mixed parsing leaves other input modes and unsupported alignments alone", 
   assert.equal(row("就按呢", "tsua̋n", "choa̋n", "tsuann9"), null);
   assert.equal(row("甲，乙", "kah-it", "kah-it", "kah4 it4"), null);
 });
+
+test("字=音 pairs pin a character to its syllable in TL, POJ, digits, toneless or fullwidth ＝", () => {
+  const walk = row("行為", "hîng-uî", "hêng-ûi", "hing5 ui5");
+  for (const input of ["行=hîng", "行=hêng", "行=heng5", "行=hing5", "行=hing", "行=Hîng", "行 = hîng", "行＝hîng", "行=hîng".normalize("NFD")]) {
+    assert.equal(match(input, walk), "prefix", input);
+  }
+  for (const input of ["行=hīng", "行=hing7", "行=kiânn", "為=hîng"]) {
+    assert.equal(match(input, walk), null, input);
+  }
+  assert.equal(match("為=uî", walk), "substring");
+  assert.equal(match("行=hîng為", walk), "exact");
+  assert.equal(match("行=hîng-uî", walk), "exact");
+  const nasal = row("行", "kiânn", "kiâⁿ", "kiann5");
+  for (const input of ["行=kiâⁿ", "行=kiaⁿ5", "行=kiann"]) assert.equal(match(input, nasal), "exact", input);
+  assert.equal(match("台=tâi", row("臺", "tâi", "tâi", "tai5")), "exact");
+});
+
+test("字=音: a final pair may stop inside its syllable, an earlier one may not", () => {
+  const walk = row("行為", "hîng-uî", "hêng-ûi", "hing5 ui5");
+  for (const input of ["行=h", "行=hî", "行=hin"]) assert.equal(match(input, walk), "splitPrefix", input);
+  assert.equal(match("行=hî", row("行", "hīng", "hēng", "hing7")), null);
+  assert.equal(match("行=hi為", walk), null);
+});
+
+test("字=音: TONED only when the pair reading is toned; malformed pairs do not parse", () => {
+  assert.equal(parseMixed("行=hîng").allToned, true);
+  assert.equal(parseMixed("行=hing").allToned, false);
+  assert.equal(parseMixed("旅行=hing").allToned, false);
+  for (const input of ["行=", "行=為", "行==hîng", "行=hîng=x", "a=行"]) {
+    assert.equal(parseMixed(input), null, input);
+  }
+});
