@@ -13,14 +13,15 @@ import { parseMixed, alignMixed, matchMixed } from "./mixed.js";
 export const TIER = {
   TONED: 1, // exact with the typed tone
   EXACT: 2, // exact, any tone (toneless input) / Hanzi exact / TPS exact
-  PREFIX: 3, // toneless prefix ending on a syllable boundary or inside the first syllable
-  SPLIT_PREFIX: 4, // toneless prefix ending partway into a later syllable (guat → guā-tē)
-  ABBREV: 5, // abbreviation exact
-  ZHUYIN: 6, // Zhuyin approximate sound
-  VARIANT: 7, // 異用字 spelling exact / prefix: below every 正字 exact / prefix hit, above substrings
-  SUBSTR: 8, // substring
-  FUZZY: 9, // fuzzy
-  REGEX: 10, // raw regular-expression match
+  VARIANT_EXACT: 3, // 異用字 spelling exact: below the 正字 exact hit, above 正字 prefix words
+  PREFIX: 4, // toneless prefix ending on a syllable boundary or inside the first syllable
+  SPLIT_PREFIX: 5, // toneless prefix ending partway into a later syllable (guat → guā-tē)
+  ABBREV: 6, // abbreviation exact
+  ZHUYIN: 7, // Zhuyin approximate sound
+  VARIANT: 8, // 異用字 spelling prefix / abbreviation / Zhuyin hit: below every 正字 exact / prefix hit, above substrings
+  SUBSTR: 9, // substring
+  FUZZY: 10, // fuzzy
+  REGEX: 11, // raw regular-expression match
 };
 
 const CANDIDATE_CAP = 50;
@@ -298,8 +299,12 @@ export function createEngine(packed) {
   function add(tiers, i, tier) {
     // 詞彙比較 words are partial matches at best, like the official 部份符合
     if (d.flags[i] & FLAG.COMPARISON && tier < TIER.SUBSTR) tier = TIER.SUBSTR;
-    // a 異用字 spelling ranks below every 正字 exact / prefix hit (甲 lists 甲子 before 到 kàu)
-    else if (tier < TIER.VARIANT && isVariantSpelling(i)) tier = TIER.VARIANT;
+    // a 異用字 spelling ranks below the 正字 hits of its tier: an exact one sits between the
+    // 正字 exact and prefix hits (甲 → 甲, then 到 kàu / 佮 kah, then 甲子), any other below
+    // every 正字 exact / prefix hit
+    else if (tier < TIER.VARIANT && isVariantSpelling(i)) {
+      tier = tier <= TIER.EXACT ? TIER.VARIANT_EXACT : TIER.VARIANT;
+    }
     const cur = tiers.get(i);
     if (cur === undefined || tier < cur) tiers.set(i, tier);
   }

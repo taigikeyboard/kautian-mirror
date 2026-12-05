@@ -109,15 +109,28 @@ test("readings: a typed 又唸作-type reading replaces the headword one, hintin
   assert.equal(top("就按呢").via, null);
 });
 
-test("異用字: a variant spelling hints its 正字 and ranks below every 正字 exact / prefix hit", () => {
+test("異用字: an exact variant spelling hints its 正字 and sits between 正字 exact and prefix hits", () => {
   // trace: 異用字 sheet 甲 → 到(3592) kàu, 佮(3524) kah; 甲 is also headword 1848 / 1847 / 14726,
   // and 甲子 … 甲馬 are 正字 prefix hits; 大甲 / 指甲 are substring hits
   const r = engine.query("甲", { limit: 200 }).results;
-  assert.deepEqual(r.filter((x) => x.tier === TIER.EXACT).map((x) => x.id), [1848, 1847, 14726]);
-  const firstVariant = r.findIndex((x) => x.via?.kind === "variant");
-  assert.deepEqual(r.slice(firstVariant, firstVariant + 2).map((x) => [x.id, x.via.text, x.tier]), [[3592, "到", TIER.VARIANT], [3524, "佮", TIER.VARIANT]]);
-  assert.ok(r.slice(0, firstVariant).every((x) => x.tier <= TIER.PREFIX), "only 正字 exact / prefix rows above");
-  assert.ok(r.some((x) => x.hanzi === "大甲" && x.tier === TIER.SUBSTR && r.indexOf(x) > firstVariant), "substrings below");
+  assert.deepEqual(r.slice(0, 3).map((x) => x.id), [1848, 1847, 14726]);
+  assert.deepEqual(r.slice(3, 5).map((x) => [x.id, x.via?.text, x.tier]), [[3592, "到", TIER.VARIANT_EXACT], [3524, "佮", TIER.VARIANT_EXACT]]);
+  assert.equal(r[5].tier, TIER.PREFIX, "正字 prefix words follow the 異用字 rows");
+  assert.ok(r.some((x) => x.hanzi === "大甲" && x.tier === TIER.SUBSTR), "substrings still listed");
+
+  // a recent 異用字 row moves within its own tier only: ahead of 到, still below 正字 甲
+  const boosted = engine.query("甲", { limit: 200, recencyRank: (id) => (id === 3524 ? 0 : undefined) }).results;
+  assert.deepEqual(boosted.slice(0, 5).map((x) => x.id), [1848, 1847, 14726, 3524, 3592]);
+});
+
+test("異用字: a non-exact variant spelling ranks below every 正字 exact / prefix hit, above substrings", () => {
+  // trace: 乾 is the 異用字 of 焦(8565) exactly and of 干焦(448) as a prefix (乾焦)
+  const r = engine.query("乾", { limit: 200 }).results;
+  const prefixVariant = r.findIndex((x) => x.id === 448);
+  assert.equal(r[prefixVariant].tier, TIER.VARIANT);
+  assert.ok(r.slice(0, prefixVariant).every((x) => x.tier <= TIER.PREFIX), "only exact / prefix rows above");
+  assert.ok(r.slice(prefixVariant + 1).every((x) => x.tier >= TIER.VARIANT), "substrings below");
+  assert.equal(r.find((x) => x.id === 8565)?.tier, TIER.VARIANT_EXACT);
 });
 
 test("shared form: 恩 un / 除 tû reach both the 白 and the 文 entry", () => {
