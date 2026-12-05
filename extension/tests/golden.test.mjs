@@ -509,3 +509,21 @@ test("TPS with Tâi-lô tone digits reads as the marked form; 1 / 4 name their t
   // a digit where its tone cannot be (4 after an open syllable) stays as typed
   assert.ok(engine.query("ㄒㄧ4").results.every((x) => x.tier !== TIER.TONED));
 });
+
+test("zhuyinOrVowel off: a typed Zhuyin ㄜ reads as ㄛ and rows read with ㄜ (or / er aliases) stay out", () => {
+  // the switch leaves out ㄜ rows: safe only while every one is an alias, never a main entry
+  const tpsColumn = packed.tps.split("\n");
+  const aliasBit = 4; // FLAG.ALIAS
+  assert.ok(tpsColumn.every((tps, i) => !tps.includes("ㄜ") || packed.flags[i] & aliasBit));
+  const top = (q, options) => engine.query(q, { limit: 2000, ...options }).results;
+  // trace: default ㄏㄜˋ → 好 hór (語音差異, tps ㄏㄜˋ) toned-exact; off → ㄏㄛˋ → 好 hó
+  assert.equal(top("ㄏㄜˋ")[0].tl, "hór");
+  const off = top("ㄏㄜˋ", { zhuyinOrVowel: false });
+  assert.equal(off[0].tl, "hó");
+  for (const q of ["ㄏㄜ", "ㄏㄜ2", "ㄜ."]) assert.ok(top(q, { zhuyinOrVowel: false }).every((x) => !x.tps.includes("ㄜ")), q);
+  assert.deepEqual(top("ㄏㄜ2", { zhuyinOrVowel: false }).map((x) => x.i), off.map((x) => x.i));
+  // a Zhuyin query that types no ㄜ is untouched, ㄜ aliases it reaches included (ㄐㄧㆵㄌㆦㆠ)
+  for (const q of ["ㄏㄛˋ", "ㄐㄧㆵㄌㆦㆠ"]) assert.deepEqual(top(q, { zhuyinOrVowel: false }), top(q), q);
+  // romanization is untouched: hor still finds the or readings
+  assert.ok(top("hor", { zhuyinOrVowel: false }).some((x) => x.tl === "hór"));
+});

@@ -405,10 +405,16 @@ export function createEngine(packed) {
 
   // Every non-empty input uses both the normalized search path and a guarded
   // raw-regex scan. Ranked normalized hits stay first; regex expands the set.
+  // zhuyinOrVowel: whether a typed Zhuyin ㄜ also stands for the or / er vowel (the site's ㄜ 對應
+  // or switch). Off, a query that types ㄜ reads it as ㄛ (TL o, as Mandarin keyboards spell it:
+  // ㄏㄜˋ → 好 hó) and leaves out the rows read with ㄜ — every one a 語音差異 / 詞彙比較 alias
+  // (hór, serè). Zhuyin queries without ㄜ are untouched
   // → { mode, results, truncated?, error? }
-  function query(input, { limit = 20, recencyRank } = {}) {
+  function query(input, { limit = 20, recencyRank, zhuyinOrVowel = true } = {}) {
     const mode = classify(input);
     if (mode === "empty") return { mode, results: [] };
+    const skipsOrVowel = mode === "bopomofo" && !zhuyinOrVowel && input.includes("ㄜ");
+    if (skipsOrVowel) input = input.replaceAll("ㄜ", "ㄛ");
 
     const tiers = new Map();
     const isRegex = hasRegexSyntax(input);
@@ -441,6 +447,7 @@ export function createEngine(packed) {
       re,
       (i) => add(tiers, i, TIER.REGEX)
     );
+    if (skipsOrVowel) for (const i of tiers.keys()) if (d.tps[i].includes("ㄜ")) tiers.delete(i);
     return { mode, truncated, results: finalize(tiers, limit, recencyRank) };
   }
 

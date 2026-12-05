@@ -26,7 +26,8 @@ Live: <https://taigikeyboard.tw/kautian-mirror/>
   official site)
 - Left sidebar (collapsed by default; the top-left button docks it on wide screens, a drawer on phones):
   外觀 (自動 / 淺色 / 暗色), 字型 (系統, 粉圓, 芫荽, 源樣明體, 源樣烏體 — the taigikeyboard roster,
-  CJK-subset by `scripts/subset-fonts.sh`), 白話字 / 方音符號 switches, dropdown switches (釋義, 俗語,
+  CJK-subset by `scripts/subset-fonts.sh`), ㄜ 對應 or switch (off: a typed Zhuyin ㄜ reads as ㄛ, or readings
+  left out), 白話字 / 方音符號 switches, dropdown switches (釋義, 俗語,
   異用字, 例句, 又唸作／合音唸作 — the `?q=` results page always lists everything), 其他資源 links
   (the project's apps, 簿仔紙, converter, 教典鬥搜揣, 台語群眾辭典 — new tab, following
   `taigikeyboard.tw/web/`) and the 收藏 list. Settings and 收藏 live in this browser's

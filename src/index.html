@@ -73,6 +73,11 @@
           <option value="genyogothic">源樣烏體</option>
         </select>
       </label>
+      <!-- 注音 ㄜ also finds the or / er vowel (hór, serè); off, ㄜ reads as ㄛ (o) for those who
+           say o where others say or — dropdown and results page alike (engine query zhuyinOrVowel) -->
+      <label class="setting">ㄜ 對應 or
+        <input type="checkbox" name="zhuyinOrVowel" role="switch" checked>
+      </label>
       <!-- 選單顯示: 白話字 / 方音符號 apply site-wide; the rest only show or hide parts of the
            search-as-you-type dropdown — the ?q= results page always lists everything -->
       <div class="settings-heading">選單顯示</div>

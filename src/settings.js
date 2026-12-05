@@ -1,4 +1,4 @@
-// Settings panel (外觀, 字型, 白話字, 方音符號, 選單顯示): each choice is a <html data-*> attribute
+// Settings panel (外觀, 字型, ㄜ 對應 or, 白話字, 方音符號, 選單顯示): each choice is a <html data-*> attribute
 // styles.css / main.js key on, saved under "settings"; index.html re-applies it before first paint.
 
 // checkboxes store "on" / "off" so every setting is a plain data-* string

@@ -118,6 +118,10 @@ function show(node, { title = HOME_TITLE, isIndexable = false } = {}) {
   view.replaceChildren(...(node ? [node] : []));
 }
 
+// search switches in the settings panel (src/settings.js → <html data-*>), for both the dropdown
+// and the results page
+const searchSettings = () => ({ zhuyinOrVowel: document.documentElement.dataset.zhuyinOrVowel !== "off" });
+
 async function showResults(query) {
   const seq = ++navSeq;
   const title = `${query}｜${SITE_TITLE}`;
@@ -129,7 +133,7 @@ async function showResults(query) {
   try {
     const loaded = await loadEngine();
     if (seq !== navSeq) return;
-    headwords = loaded.query(query, { limit: RESULTS_LIMIT, recencyRank: recency.rankOf });
+    headwords = loaded.query(query, { limit: RESULTS_LIMIT, recencyRank: recency.rankOf, ...searchSettings() });
     show(resultsView(query, headwords), { title });
   } catch (err) {
     if (seq !== navSeq) return;
@@ -232,7 +236,7 @@ async function updateSuggestions() {
     }
     if (seq !== suggestSeq) return;
   }
-  const headwords = engine.query(query, { limit: CONFIG.LIMIT, recencyRank: recency.rankOf });
+  const headwords = engine.query(query, { limit: CONFIG.LIMIT, recencyRank: recency.rankOf, ...searchSettings() });
   const choices = pinnedChoices?.current === query ? pinnedChoices : filterChoices(query, engine);
   shownChoices = choices;
   // 選單顯示 俗語 / 異用字 / 例句 switches (src/settings.js → <html data-*>); the ?q= results page
@@ -290,10 +294,13 @@ document.addEventListener("click", (ev) => {
 });
 
 initSettings(settingsForm, localArea);
-// 選單顯示 changes re-render an open dropdown in place; the flag keeps that going after a filter
-// empties (and so hides) the list, until the reader clicks elsewhere or types
+// settings changes re-render an open dropdown in place; the flag keeps that going after a filter
+// empties (and so hides) the list, until the reader clicks elsewhere or types. ㄜ 對應 or also
+// changes what a results page lists, so that page searches again
 let isPreviewingSettings = false;
-settingsForm.addEventListener("change", () => {
+settingsForm.addEventListener("change", (ev) => {
+  const resultsQuery = new URLSearchParams(location.search).get("q")?.trim();
+  if (ev.target.name === "zhuyinOrVowel" && resultsQuery) showResults(resultsQuery);
   if (!isPreviewingSettings && !suggest.isOpen()) return;
   isPreviewingSettings = true;
   updateSuggestions();
