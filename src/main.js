@@ -125,13 +125,12 @@ async function showResults(query) {
   show(loadingView(), { title });
   // 例句 load alongside the index; headword results show first, 例句 join them once loaded
   loadExampleSearch().catch(() => {});
-  let headwords, choices;
+  let headwords;
   try {
     const loaded = await loadEngine();
     if (seq !== navSeq) return;
     headwords = loaded.query(query, { limit: RESULTS_LIMIT, recencyRank: recency.rankOf });
-    choices = readingChoices(query, loaded.readingsOf);
-    show(resultsView(query, headwords, [], choices), { title });
+    show(resultsView(query, headwords), { title });
   } catch (err) {
     if (seq !== navSeq) return;
     console.warn("index.load.failed", err.message);
@@ -141,7 +140,7 @@ async function showResults(query) {
   try {
     const examples = (await loadExampleSearch()).search(query, EXAMPLES_LIMIT);
     if (seq !== navSeq || !examples.length) return;
-    show(resultsView(query, headwords, examples, choices), { title });
+    show(resultsView(query, headwords, examples), { title });
   } catch (err) {
     // headword results stay; the next search retries the 例句 load
     console.warn("examples.load.failed", err.message);

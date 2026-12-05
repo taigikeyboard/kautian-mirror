@@ -2,7 +2,7 @@
 // content/ui.js: <a href> rows, textContent only, listeners bound once,
 // IME-safe keyboard handling. Positioned by CSS inside the search form.
 import { dropdownMaxHeight } from "../extension/src/content/ui.js";
-import { el, exampleRow, readingChoicesNav, resultRow } from "./render.js";
+import { el, exampleRow, readingChoiceLinks, resultRow } from "./render.js";
 
 const BOX_GAP = 8; // matches .suggest top: calc(100% + 8px)
 
@@ -70,15 +70,7 @@ export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, onFilte
   function render({ results, error }, examples = [], choices = null) {
     clear();
     if (error || (!results.length && !examples.length)) return hide();
-    if (choices) {
-      // inside the listbox: presentational (an aria-label would void the role), and 全部 marks
-      // the listed filter, not a page being shown
-      const nav = readingChoicesNav(choices);
-      nav.setAttribute("role", "presentation");
-      nav.removeAttribute("aria-label");
-      nav.querySelector("[aria-current]")?.setAttribute("aria-current", "true");
-      box.append(nav);
-    }
+    if (choices) box.append(readingChoiceLinks(choices));
     results.forEach((res) => addOption(resultRow(res)));
     if (examples.length) {
       const heading = el("div", "suggest-heading", "例句");
