@@ -144,19 +144,17 @@ a:hover { text-decoration: underline; }
   transform: translateX(-100%);
   transition: transform 0.25s ease, overlay 0.25s allow-discrete, display 0.25s allow-discrete;
 }
-/* a column, so the footer can sit at its foot */
-.sidebar:popover-open { display: flex; flex-direction: column; transform: none; }
+.sidebar:popover-open { transform: none; }
 @starting-style { .sidebar:popover-open { transform: translateX(-100%); } }
 .sidebar::backdrop { background: rgba(0, 0, 0, 0.3); }
 .sidebar-close { display: flex; justify-content: flex-end; margin: -0.25rem -0.5rem 0 0; }
 @media (min-width: 50rem) {
   /* docked, collapsed by default: slid out left and hidden (its controls leave the tab order);
-     display: flex overrides the UA's display: none for a closed popover so it can slide;
+     display: block overrides the UA's display: none for a closed popover so it can slide;
      top padding clears the toggle */
   .sidebar {
     position: fixed;
-    display: flex;
-    flex-direction: column;
+    display: block;
     padding-top: 3.5rem;
     box-shadow: none;
     visibility: hidden;
@@ -520,9 +518,9 @@ h1 {
 .sense .relations { margin-top: 0.75rem; }
 
 
-/* --- page footer, and the sidebar's foot (margin-top: auto in its flex column) with the
-   project's social links, as taigikeyboard.tw/web/ style.css footer / .social-links --- */
-.footer, .sidebar-footer {
+/* --- footer: the project's social links over the site line, as taigikeyboard.tw/web/
+   style.css footer / .social-links --- */
+.footer {
   margin-top: auto;
   padding-top: 2.5rem;
   color: var(--secondary);
@@ -530,10 +528,9 @@ h1 {
   letter-spacing: -0.01em;
   text-align: center;
 }
-.sidebar-footer { flex: none; }
 .footer p { margin: 0.25rem 0; }
-:is(.footer, .sidebar-footer) a { color: var(--secondary); transition: color 0.2s; }
-:is(.footer, .sidebar-footer) a:hover { color: var(--text); text-decoration: none; }
+.footer a { color: var(--secondary); transition: color 0.2s; }
+.footer a:hover { color: var(--text); text-decoration: none; }
 .social-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; }
 .social-links a { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; }
 .social-links a svg { flex: none; width: 15px; height: 15px; }
