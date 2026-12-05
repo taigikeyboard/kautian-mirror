@@ -3,6 +3,9 @@ export const INDEX_PATH = "data/kautian.min.json";
 export const ENTRIES_DIR = "data/entries";
 // [entryId, hanzi, tl, mandarin] per 例句, entry order; fetched on the first results page
 export const EXAMPLES_PATH = "data/examples.json";
+// [entryId, 解說 joined by "\n", 詞彙比較 華語詞目 joined by "\n"] per entry with either; fetched
+// only for the 華語全文 search type
+export const DEFINITIONS_PATH = "data/definitions.json";
 export const BUCKET_SIZE = 500;
 export const bucketOf = (entryId) => Math.floor(entryId / BUCKET_SIZE);
 export const shardPath = (bucket) => `${ENTRIES_DIR}/${bucket}.json`;

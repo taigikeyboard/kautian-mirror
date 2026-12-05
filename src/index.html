@@ -142,13 +142,14 @@
              spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="search">
       <span class="search-hint" aria-hidden="true">揤 <kbd>/</kbd> 揣字</span>
       <!-- search type (main.js) at the box's right end, after the official site's 類型 select:
-           用臺灣台語查詞目 / 查用例 / 用華語查用例 (its 用華語查全文 needs a definition index the site
-           does not ship). In the box, so it works while typing and adds no row -->
+           用臺灣台語查詞目 / 查用例 / 用華語查用例 / 用華語查全文. In the box, so it works while typing
+           and adds no row -->
       <select id="search-mode" class="search-mode" aria-label="搜尋類型">
         <option value="" selected>全部</option>
         <option value="entry">詞目</option>
         <option value="taigi">台語例句</option>
         <option value="mandarin">華語例句</option>
+        <option value="fulltext">華語全文</option>
       </select>
       <div id="suggest" class="suggest" role="listbox" aria-label="建議" hidden></div>
     </form>

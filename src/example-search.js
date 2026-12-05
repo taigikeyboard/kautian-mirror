@@ -4,7 +4,7 @@ import { foldHanzi, tlSyllables } from "../extension/src/search/normalize.js";
 import { hasRegexSyntax } from "../extension/src/search/regex-mode.js";
 
 // rows: [entryId, hanzi, tl, mandarin] (data/examples.json)
-// → { search(query, limit, { side }) → [{ entryId, hanzi, tl, mandarin }] }
+// → { rows, search(query, limit, { side }) → [{ entryId, hanzi, tl, mandarin }] }
 // side: "taigi" (the sentence and its romanization), "mandarin" (the 華語 translation) or both
 export function createExampleSearch(rows) {
   let taigiKeys = null;
@@ -47,5 +47,5 @@ export function createExampleSearch(rows) {
     return found;
   }
 
-  return { search };
+  return { rows, search };
 }

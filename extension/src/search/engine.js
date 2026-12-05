@@ -180,7 +180,7 @@ export function createEngine(packed) {
   const isVariantSpelling = (i) => (d.flags[i] & (FLAG.VARIANT | FLAG.READING | FLAG.ALIAS)) === FLAG.VARIANT;
   // entry id → its headword row (best formRank among displayable rows, first wins), built on first use
   let heads = null;
-  function entryHead(i) {
+  function headOf(id) {
     if (!heads) {
       heads = new Map();
       for (let j = 0; j < n; j++) {
@@ -189,8 +189,9 @@ export function createEngine(packed) {
         if (best === undefined || formRank(j) < formRank(best)) heads.set(d.id[j], j);
       }
     }
-    return heads.get(d.id[i]) ?? i;
+    return heads.get(id);
   }
+  const entryHead = (i) => headOf(d.id[i]) ?? i;
   const headRow = (i) => (d.flags[i] & HIDDEN_ROW ? entryHead(i) : i);
   // display TPS per row, spaced on first use (the data column is fused, ≡ CSV tps_num)
   const spacedTps = new Array(n);
@@ -484,5 +485,16 @@ export function createEngine(packed) {
     return [...byFold.values()];
   }
 
-  return { query, readingsOf, charsOf, randomMainId, randomProverbId, size: n };
+  // Results for entries a search outside the index found (the site's 華語全文): idTiers
+  // Map<entryId, tier>, ranked and shaped like query() results; unknown ids are skipped
+  function entryResults(idTiers, { limit = 20, recencyRank } = {}) {
+    const tiers = new Map();
+    for (const [id, tier] of idTiers) {
+      const i = headOf(id);
+      if (i !== undefined) tiers.set(i, tier);
+    }
+    return finalize(tiers, limit, recencyRank);
+  }
+
+  return { query, entryResults, readingsOf, charsOf, randomMainId, randomProverbId, size: n };
 }

@@ -14,8 +14,10 @@ Live: <https://taigikeyboard.tw/kautian-mirror/>
   Zhuyin keyboard input, Taiwanese Phonetic Symbols (tone marks or Tâi-lô tone numbers: `ㄒㄧ1`,
   `ㄒㄧㆷ4`), abbreviations, raw regex
 - Search type select at the search box's right end, for the dropdown and the results page: 全部 (headwords, then
-  例句), 詞目, 台語例句 (the sentence or its Tâi-lô), 華語例句 (the Mandarin translation) — after the
-  official site's search types, without its 用華語查全文
+  例句), 詞目, 台語例句 (the sentence or its Tâi-lô), 華語例句 (the Mandarin translation), 華語全文
+  (entries whose 詞彙比較 華語詞目 is the text first, then those with a 解說 sentence that is a 、 list
+  holding the text — 煮飯 → 煮食 「煮飯、烹飪。」 —, then those whose 解說 or 例句 華語 contain it; an
+  approximation, as the open data has no 對應華語 column) — after the official site's search types
 - Entry pages: readings (TL + auto-converted POJ and 方音符號), senses, examples, alternative readings,
   variant characters, 又見音 (same-hanzi entries), synonyms and antonyms, 語音差異 (accent readings),
   詞彙比較 (per-accent vocabulary tables; both tables also show converted POJ / 方音符號), word audio
@@ -25,7 +27,7 @@ Live: <https://taigikeyboard.tw/kautian-mirror/>
   credit, copied straight to the clipboard with no share sheet; downloaded where the browser cannot
   copy images), and a link to the same
   entry on the official site (new tab)
-- Shareable URLs: `?q=<query>` for a result list (`&mode=entry|taigi|mandarin` for a search type), `?id=<entry id>` for an entry (same ids as the
+- Shareable URLs: `?q=<query>` for a result list (`&mode=entry|taigi|mandarin|fulltext` for a search type), `?id=<entry id>` for an entry (same ids as the
   official site)
 - Left sidebar (collapsed by default; the top-left button docks it on wide screens, a drawer on phones;
   groups fold under their titles, as on taigikeyboard.tw/web/):

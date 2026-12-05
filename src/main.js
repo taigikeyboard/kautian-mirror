@@ -1,12 +1,13 @@
 // App entry: URL routing (?q= / ?id=), lazy data loading, search-as-you-type.
-import { createEngine } from "../extension/src/search/engine.js";
+import { TIER, createEngine } from "../extension/src/search/engine.js";
 import { CONFIG } from "../extension/src/content/config.js";
 import { createRecency } from "../extension/src/content/recency.js";
 import { createSuggest } from "./suggest.js";
 import { bookmarkRows, entryView, loadingView, resultsView, searchHref, statusView } from "./render.js";
 import { createBookmarks } from "./bookmarks.js";
 import { createExampleSearch } from "./example-search.js";
-import { EXAMPLES_PATH, INDEX_PATH, bucketOf, shardPath } from "./data-paths.js";
+import { MATCH, createFullTextSearch } from "./fulltext-search.js";
+import { DEFINITIONS_PATH, EXAMPLES_PATH, INDEX_PATH, bucketOf, shardPath } from "./data-paths.js";
 import { initSettings } from "./settings.js";
 import { initSidebar } from "./sidebar.js";
 import { allOnly, filterChoices } from "./reading-filter.js";
@@ -54,7 +55,7 @@ const input = document.getElementById("q");
 const form = input.form;
 const settingsForm = document.getElementById("settings");
 const view = document.getElementById("view");
-// search type select in the box: "" 全部, entry 詞目, taigi 台語例句, mandarin 華語例句. It drives the
+// search type select in the box: "" 全部, entry 詞目, taigi 台語例句, mandarin 華語例句, fulltext 華語全文. It drives the
 // dropdown and the results page; a results page sets it from its ?mode=
 const modeSelect = document.getElementById("search-mode");
 let searchMode = "";
@@ -100,6 +101,25 @@ function loadExampleSearch() {
   return exampleSearchPromise;
 }
 
+// 華語全文: the definitions file plus the 例句 rows (their 華語 side), ranked by the engine
+let fullTextSearch = null;
+let fullTextPromise = null;
+function loadFullTextSearch() {
+  fullTextPromise ??= Promise.all([fetchJson(DEFINITIONS_PATH), loadExampleSearch(), loadEngine()])
+    .then(([rows, examples]) => (fullTextSearch = createFullTextSearch(rows, examples.rows)))
+    .catch((err) => {
+      fullTextPromise = null;
+      throw err;
+    });
+  return fullTextPromise;
+}
+// 華語詞目 hits rank with exact matches, 解說 word-list hits with prefixes, the rest with substrings
+const MATCH_TIER = { [MATCH.WORD]: TIER.EXACT, [MATCH.CLAUSE]: TIER.PREFIX, [MATCH.CONTAINS]: TIER.SUBSTR };
+function fullTextResults(query, limit) {
+  const tiers = new Map([...fullTextSearch.search(query)].map(([id, match]) => [id, MATCH_TIER[match]]));
+  return engine.entryResults(tiers, { limit, recencyRank: recency.rankOf });
+}
+
 const shardPromises = new Map();
 function loadEntry(id) {
   const bucket = bucketOf(id);
@@ -133,13 +153,15 @@ function show(node, { title = HOME_TITLE, isIndexable = false } = {}) {
 // and the results page
 const searchSettings = () => ({ zhuyinOrVowel: document.documentElement.dataset.zhuyinOrVowel !== "off" });
 
-// mode: "" headwords then 例句; entry headwords only; taigi / mandarin 例句 only, matched on that side
+// mode: "" headwords then 例句; entry headwords only; taigi / mandarin 例句 only, matched on that side;
+// fulltext entries found by their 華語 (src/fulltext-search.js)
 async function showResults(query, mode = "") {
   const seq = ++navSeq;
   const title = `${query}｜${SITE_TITLE}`;
   input.value = query;
   show(loadingView(), { title });
   if (isExampleMode(mode)) return showExamples(query, mode, seq, title);
+  if (mode === "fulltext") return showFullText(query, seq, title);
   // 例句 load alongside the index; headword results show first, 例句 join them once loaded
   // (詞目 lists none, so it leaves the file unfetched)
   if (mode !== "entry") loadExampleSearch().catch(() => {});
@@ -176,6 +198,18 @@ async function showExamples(query, side, seq, title) {
     if (seq !== navSeq) return;
     console.warn("examples.load.failed", err.message);
     show(statusView("例句資料載入失敗", () => showResults(query, side)));
+  }
+}
+
+async function showFullText(query, seq, title) {
+  try {
+    await loadFullTextSearch();
+    if (seq !== navSeq) return;
+    show(resultsView(query, { results: fullTextResults(query, RESULTS_LIMIT) }), { title });
+  } catch (err) {
+    if (seq !== navSeq) return;
+    console.warn("fulltext.load.failed", err.message);
+    show(statusView("資料載入失敗", () => showResults(query, "fulltext")));
   }
 }
 
@@ -260,7 +294,9 @@ const suggest = createSuggest({
 // under the pressed button while the 例句 file loads
 async function suggestExampleRows(query, side, seq) {
   if (!exampleSearch) {
+    // hide() dismisses, which bumps suggestSeq: this load's turn is the one after it
     suggest.hide();
+    seq = suggestSeq;
     try {
       await loadExampleSearch();
     } catch {
@@ -273,11 +309,28 @@ async function suggestExampleRows(query, side, seq) {
   suggest.render({ results: [] }, examples, shownChoices, { isExamplesOnly: true });
 }
 
+// 華語全文: entries whose 解說 / 例句 華語 hold the text, under a bare 全部 bar
+async function suggestFullText(query, seq) {
+  if (!fullTextSearch) {
+    suggest.hide(); // bumps suggestSeq, as in suggestExampleRows
+    seq = suggestSeq;
+    try {
+      await loadFullTextSearch();
+    } catch {
+      return;
+    }
+    if (seq !== suggestSeq) return;
+  }
+  shownChoices = allOnly(query);
+  suggest.render({ results: fullTextResults(query, CONFIG.LIMIT) }, [], shownChoices);
+}
+
 async function updateSuggestions() {
   const query = input.value.trim();
   if (!query) return suggest.hide();
   const seq = suggestSeq;
   if (isExampleMode(searchMode)) return suggestExampleRows(query, searchMode, seq);
+  if (searchMode === "fulltext") return suggestFullText(query, seq);
   if (!engine) {
     try {
       await loadEngine();

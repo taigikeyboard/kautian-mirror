@@ -1,5 +1,6 @@
 // kautian.ods → dist/data/entries/<bucket>.json (entry pages, sharded by id)
 //   + dist/data/examples.json (例句 search, see exampleRows)
+//   + dist/data/definitions.json (華語全文 search, see definitionRows)
 // Zero-dependency data build for Node 22+. Reads the ODS shipped in the
 // extension's copy so headword search and entry pages share one source.
 //
@@ -29,7 +30,7 @@ import { dirname, join } from "node:path";
 import { PUBLISHED_TYPES, UNLISTED_TYPE, readZipEntry, sheetRows } from "../extension/scripts/ods.mjs";
 import { convert } from "../vendor/taigi-converter/src/index.js";
 import { tidyTps } from "../extension/src/search/derive.js";
-import { ENTRIES_DIR, EXAMPLES_PATH, audioPath, bucketOf, shardPath } from "../src/data-paths.js";
+import { DEFINITIONS_PATH, ENTRIES_DIR, EXAMPLES_PATH, audioPath, bucketOf, shardPath } from "../src/data-paths.js";
 
 const SUBSTITUTE_MARK = "【替】";
 const READING_MARK_RE = /^【([^】]+)】/;
@@ -289,6 +290,23 @@ export function exampleRows(entries) {
     .flatMap((entry) => entry.senses.flatMap((sense) => sense.examples.map(([hanzi, tl, mandarin]) => [entry.id, hanzi, tl, mandarin])));
 }
 
+// a 華語詞目 as plain words: a trailing note dropped, a 、 list split
+// (「母親（面稱）」 → 母親, 「父親 (敘述)」 → 父親, 「么兒、么子」 → 么兒, 么子)
+const mandarinWords = (word) => word.replace(/\s*[（(][^（）()]*[）)]\s*$/, "").split("、").map((w) => w.trim()).filter(Boolean);
+
+// per entry with a 解說 or a 詞彙比較 table: [entryId, 解說 joined by "\n", 華語詞目 words joined by
+// "\n"], by entry id — the 華語全文 search (the open data has no 對應華語 column; a table's 華語詞目 stands in)
+export function definitionRows(entries) {
+  return [...entries.values()]
+    .sort((a, b) => a.id - b.id)
+    .map((entry) => [
+      entry.id,
+      entry.senses.map((sense) => sense.definition).filter(Boolean).join("\n"),
+      entry.comparisons.flatMap((table) => mandarinWords(table.mandarin)).join("\n"),
+    ])
+    .filter(([, definitions, words]) => definitions || words);
+}
+
 // published site root, same as og:url in src/index.html
 export const SITE_URL = "https://taigikeyboard.tw/kautian-mirror/";
 
@@ -345,6 +363,7 @@ function main() {
   writeFileSync(join(distDir, "sitemap.xml"), sitemapXml([...entries.keys()].sort((a, b) => a - b)));
   const examples = exampleRows(entries);
   writeFileSync(join(distDir, EXAMPLES_PATH), JSON.stringify(examples));
+  writeFileSync(join(distDir, DEFINITIONS_PATH), JSON.stringify(definitionRows(entries)));
   const withoutSenses = [...entries.values()].filter((e) => !e.senses.length).length;
   const withAudio = [...entries.values()].filter((e) => e.audio).length;
   console.log([
