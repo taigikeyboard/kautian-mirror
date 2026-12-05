@@ -188,10 +188,11 @@ function navigate(href) {
 }
 
 // --- search-as-you-type ---
-// filter links: the row last rendered, and the row kept after a pick (kiann → 驚=kiann keeps the
-// 漢字 row rather than switching to 驚's readings)
+// filter links: the row last rendered, and the pick — the box keeps the typed text (kiann) while
+// the list shows the picked query (驚=kiann) under the same row; dropped once the text changes
 let shownChoices = null;
-let pinnedChoices = null;
+let picked = null; // { text: box text at the pick, choices: shownChoices with current = the pick }
+const pickedFor = (text) => (picked?.text === text ? picked : null);
 let typingTimer = 0;
 let suggestSeq = 0; // bumped on dismiss/typing so a slow index load cannot reopen the list
 function cancelSuggestions() {
@@ -205,24 +206,26 @@ const suggest = createSuggest({
   box: document.getElementById("suggest"),
   keepOpenWithin: settingsForm,
   onOpen: (row) => navigate(row.getAttribute("href")),
-  // the picked link's row stays as it was, only marking the pick, until the text changes
   onFilter: (query) => {
-    pinnedChoices = { ...shownChoices, current: query };
-    input.value = query;
+    picked = { text: input.value.trim(), choices: { ...shownChoices, current: query } };
     input.focus();
     cancelSuggestions();
     suggest.clearActive();
     updateSuggestions();
   },
+  // Enter lists what the dropdown shows: the picked query, else the text
   onSubmit: () => {
-    const query = input.value.trim();
+    const text = input.value.trim();
+    const query = pickedFor(text)?.choices.current ?? text;
     if (query) navigate(searchHref(query));
   },
 });
 
 async function updateSuggestions() {
-  const query = input.value.trim();
-  if (!query) return suggest.hide();
+  const text = input.value.trim();
+  if (!text) return suggest.hide();
+  const pick = pickedFor(text);
+  const query = pick?.choices.current ?? text;
   const seq = suggestSeq;
   if (!engine) {
     try {
@@ -233,7 +236,7 @@ async function updateSuggestions() {
     if (seq !== suggestSeq) return;
   }
   const headwords = engine.query(query, { limit: CONFIG.LIMIT, recencyRank: recency.rankOf });
-  const choices = pinnedChoices?.current === query ? pinnedChoices : filterChoices(query, engine);
+  const choices = pick?.choices ?? filterChoices(text, engine);
   shownChoices = choices;
   // 選單顯示 俗語 / 異用字 / 例句 switches (src/settings.js → <html data-*>); the ?q= results page
   // always lists 俗諺, 異用字 hits and 例句. A result row is the best-ranked form of its entry, so an entry
@@ -261,7 +264,7 @@ input.addEventListener("focus", () => {
   loadExampleSearch().catch(() => {});
 });
 input.addEventListener("input", () => {
-  pinnedChoices = null;
+  picked = null;
   cancelSuggestions();
   suggest.clearActive();
   typingTimer = setTimeout(updateSuggestions, CONFIG.DEBOUNCE_MS);
