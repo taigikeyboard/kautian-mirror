@@ -142,17 +142,17 @@ function definitionNode(text) {
 
 function relationLinks(relations) {
   const dd = el("dd", "relation-list");
-  relations.forEach(([entryId, label, poj, tps], i) => {
-    // 、 between targets, like the 異用字 row
-    if (i) dd.append("、");
+  for (const [entryId, label, poj, tps] of relations) {
     let target = el("span", "", label);
     if (entryId !== null) {
       target = el("a", "", label);
       target.href = entryHref(entryId);
     }
-    // a target with readings shows them like a 語音差異 reading
-    dd.append(poj || tps ? readingSet(target, poj, tps) : target);
-  });
+    // one target per line; a target with readings shows them like a 語音差異 reading
+    const item = el("div", "relation-item");
+    item.append(poj || tps ? readingSet(target, poj, tps) : target);
+    dd.append(item);
+  }
   return dd;
 }
 

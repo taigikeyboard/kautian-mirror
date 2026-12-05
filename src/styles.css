@@ -459,9 +459,10 @@ h1 {
 }
 .facts dt, .relations dt { color: var(--secondary); font-size: 0.9375rem; }
 .facts dd { overflow-wrap: anywhere; }
-/* 近義 / 反義 / 又見音: targets flow inline, 、-separated (render.js); unlinked ones grey */
+/* 近義 / 反義 / 又見音: one target per line (render.js); unlinked ones grey */
+.relation-list .relation-item + .relation-item { margin-top: 0.25rem; }
 .relation-list span { color: var(--secondary); }
-/* a target's POJ / 方音符號 follow it inline, before the next 、 */
+/* a target's POJ / 方音符號 follow it inline on its line */
 .relation-list .reading-set { display: inline; }
 .relation-list .reading-alt { margin-left: 0.5em; white-space: nowrap; }
 .dialects, .comparison { border-collapse: collapse; }
