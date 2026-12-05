@@ -65,12 +65,14 @@ export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, onFilte
 
   // out: engine query() result { results, error }; errors show on the results page only
   // examples: 例句 hits listed after the headwords, under a non-selectable 例句 label
-  // choices: filterChoices() — 讀音 / 漢字 links above the rows; picking one filters this list in place
-  // (onFilter). Links, not options, so arrow keys still walk the rows only
+  // choices: filterChoices() — 讀音 / 漢字 links pinned to the list's bottom edge (CSS sticky), so
+  // the rows never shift down when they appear; picking one filters this list in place (onFilter).
+  // Links, not options, so arrow keys still walk the rows only
   function render({ results, error }, examples = [], choices = null) {
     clear();
+    // a new list starts at its top, not where the previous one was scrolled to
+    box.scrollTop = 0;
     if (error || (!results.length && !examples.length)) return hide();
-    if (choices) box.append(filterLinks(choices));
     results.forEach((res) => addOption(resultRow(res)));
     if (examples.length) {
       const heading = el("div", "suggest-heading", "例句");
@@ -78,7 +80,10 @@ export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, onFilte
       box.append(heading);
       examples.forEach((example) => addOption(exampleRow(example, { isCompact: true })));
     }
+    if (choices) box.append(filterLinks(choices));
     show();
+    // arrow-key scrolling keeps the active row clear of the sticky links (they may wrap to two lines)
+    box.style.scrollPaddingBottom = choices ? `${box.lastElementChild.offsetHeight}px` : "";
   }
 
   input.addEventListener("keydown", (ev) => {
