@@ -8,7 +8,7 @@ const BOX_GAP = 8; // matches .suggest top: calc(100% + 8px)
 
 // onDismiss runs on every hide (Escape, outside click, navigation) so the caller
 // can cancel pending suggestion updates that would otherwise reopen the list.
-// keepOpenWithin: clicks inside it (the settings panel) leave the list open
+// keepOpenWithin: elements whose clicks leave the list open (the settings panel, the search type)
 // onFilter(query): a filter link was picked — the caller puts query in the box and re-renders
 export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, onFilter, keepOpenWithin }) {
   input.setAttribute("role", "combobox");
@@ -69,7 +69,8 @@ export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, onFilte
   // filters usually sit; the bar is always there (全部 at least), so rows never shift when links
   // come and go. Picking one filters this list in place (onFilter).
   // Links, not options, so arrow keys still walk the rows only
-  function render({ results, error }, examples = [], choices) {
+  // isExamplesOnly: a 例句 search type, where the 例句 label would only repeat the type
+  function render({ results, error }, examples = [], choices, { isExamplesOnly = false } = {}) {
     clear();
     // a new list starts at its top, not where the previous one was scrolled to
     box.scrollTop = 0;
@@ -77,9 +78,11 @@ export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, onFilte
     box.append(filterLinks(choices));
     results.forEach((res) => addOption(resultRow(res)));
     if (examples.length) {
-      const heading = el("div", "suggest-heading", "例句");
-      heading.setAttribute("role", "presentation");
-      box.append(heading);
+      if (!isExamplesOnly) {
+        const heading = el("div", "suggest-heading", "例句");
+        heading.setAttribute("role", "presentation");
+        box.append(heading);
+      }
       examples.forEach((example) => addOption(exampleRow(example, { isCompact: true })));
     }
     show();
@@ -132,7 +135,7 @@ export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, onFilte
   });
 
   document.addEventListener("pointerdown", (ev) => {
-    if (ev.target !== input && !box.contains(ev.target) && !keepOpenWithin?.contains(ev.target)) hide();
+    if (ev.target !== input && !box.contains(ev.target) && !keepOpenWithin.some((area) => area.contains(ev.target))) hide();
   });
 
   // clearActive: typing invalidates the highlighted row before new results arrive

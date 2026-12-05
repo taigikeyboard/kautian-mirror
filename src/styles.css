@@ -115,7 +115,7 @@ a:hover { text-decoration: underline; }
   cursor: pointer;
   transition: color 0.2s, background 0.2s;
 }
-.corner-button:hover, .play:hover, .entry-action:hover, .retry:hover, :is(.filter-links, .search-modes) a:hover { background: var(--hover); }
+.corner-button:hover, .play:hover, .entry-action:hover, .retry:hover, .filter-links a:hover { background: var(--hover); }
 .corner-button:focus-visible, .play:focus-visible, .entry-action:focus-visible, .retry:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
 .corner-button { color: var(--secondary); }
@@ -289,7 +289,8 @@ h1 {
 .search input {
   width: 100%;
   height: 44px;
-  padding: 0 1rem 0 2.6rem;
+  /* the right end holds the search type select */
+  padding: 0 7rem 0 2.6rem;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--field);
@@ -306,6 +307,25 @@ h1 {
   box-shadow: 0 0 0 3px var(--ring);
 }
 .search input::-webkit-search-cancel-button { display: none; }
+/* search type at the box's right end: borderless grey text + chevron, as the sidebar selects */
+.search-mode {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0.25rem 1.375rem 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 4l2.5 2.5L7.5 4' fill='none' stroke='%236e6e73' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 0.5rem center / 10px no-repeat;
+  color: var(--secondary);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search-mode:hover { color: var(--text); background-color: var(--hover); }
+.search-mode:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 /* overlay hint for the "/" shortcut (main.js); a placeholder can't draw the <kbd> box, so #q keeps a blank
    placeholder only to drive :placeholder-shown. Touch devices have no key to press. */
 .search-hint {
@@ -427,18 +447,7 @@ h1 {
   border-bottom: 1px solid var(--hairline);
   background: var(--card);
 }
-/* the results page's search types under the search box (render.js searchModeLinks), the same
-   chips; one line, sideways scroll on a narrow screen */
-.search-modes {
-  display: flex;
-  gap: 0.375rem;
-  width: 100%;
-  margin-top: 1rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.search-modes[hidden] { display: none; }
-:is(.filter-links, .search-modes) a {
+.filter-links a {
   flex: none;
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--border);
@@ -446,8 +455,8 @@ h1 {
   color: var(--text);
   font-size: 0.9375rem;
 }
-:is(.filter-links, .search-modes) a:hover { text-decoration: none; }
-:is(.filter-links, .search-modes) a[aria-current] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.filter-links a:hover { text-decoration: none; }
+.filter-links a[aria-current] { border-color: var(--accent); background: var(--accent); color: #fff; }
 /* 例句 hits under the headword results: sentence, romanization, 華語 stacked */
 .results-heading { margin: 1.75rem 0 1rem; color: var(--secondary); font-size: 0.9375rem; font-weight: normal; }
 .results-heading:first-child { margin-top: 0; }

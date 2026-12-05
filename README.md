@@ -13,9 +13,9 @@ Live: <https://taigikeyboard.tw/kautian-mirror/>
   a character pinned to its reading (`行=hîng` → 行為, 旅行; not 行路 kiânn-lōo),
   Zhuyin keyboard input, Taiwanese Phonetic Symbols (tone marks or Tâi-lô tone numbers: `ㄒㄧ1`,
   `ㄒㄧㆷ4`), abbreviations, raw regex
-- Results page search types under the search box: 全部 (headwords, then 例句), 詞目, 台語例句
-  (the sentence or its Tâi-lô), 華語例句 (the Mandarin translation) — after the official site's
-  search types, without its 用華語查全文
+- Search type select at the search box's right end, for the dropdown and the results page: 全部 (headwords, then
+  例句), 詞目, 台語例句 (the sentence or its Tâi-lô), 華語例句 (the Mandarin translation) — after the
+  official site's search types, without its 用華語查全文
 - Entry pages: readings (TL + auto-converted POJ and 方音符號), senses, examples, alternative readings,
   variant characters, 又見音 (same-hanzi entries), synonyms and antonyms, 語音差異 (accent readings),
   詞彙比較 (per-accent vocabulary tables; both tables also show converted POJ / 方音符號), word audio

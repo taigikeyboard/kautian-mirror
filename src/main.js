@@ -3,13 +3,13 @@ import { createEngine } from "../extension/src/search/engine.js";
 import { CONFIG } from "../extension/src/content/config.js";
 import { createRecency } from "../extension/src/content/recency.js";
 import { createSuggest } from "./suggest.js";
-import { SEARCH_MODES, bookmarkRows, entryView, loadingView, resultsView, searchHref, searchModeLinks, statusView } from "./render.js";
+import { bookmarkRows, entryView, loadingView, resultsView, searchHref, statusView } from "./render.js";
 import { createBookmarks } from "./bookmarks.js";
 import { createExampleSearch } from "./example-search.js";
 import { EXAMPLES_PATH, INDEX_PATH, bucketOf, shardPath } from "./data-paths.js";
 import { initSettings } from "./settings.js";
 import { initSidebar } from "./sidebar.js";
-import { filterChoices } from "./reading-filter.js";
+import { allOnly, filterChoices } from "./reading-filter.js";
 
 const RESULTS_LIMIT = 200;
 const EXAMPLES_LIMIT = 5;
@@ -54,13 +54,17 @@ const input = document.getElementById("q");
 const form = input.form;
 const settingsForm = document.getElementById("settings");
 const view = document.getElementById("view");
-const modeNav = document.getElementById("search-modes");
-
-// ?mode= of the current URL; anything unknown reads as 全部 ("")
-function currentMode() {
-  const mode = new URLSearchParams(location.search).get("mode") ?? "";
-  return Object.hasOwn(SEARCH_MODES, mode) ? mode : "";
+// search type select in the box: "" 全部, entry 詞目, taigi 台語例句, mandarin 華語例句. It drives the
+// dropdown and the results page; a results page sets it from its ?mode=
+const modeSelect = document.getElementById("search-mode");
+let searchMode = "";
+function setSearchMode(mode) {
+  searchMode = [...modeSelect.options].some((option) => option.value === mode) ? mode : "";
+  modeSelect.value = searchMode;
 }
+const isExampleMode = (mode) => mode === "taigi" || mode === "mandarin";
+// a results page's type, from its URL (the buttons may name a type picked since, for the dropdown)
+const pageMode = () => new URLSearchParams(location.search).get("mode") ?? "";
 
 // missingAs: value to resolve with on HTTP 404 instead of failing
 function fetchJson(url, { missingAs } = {}) {
@@ -135,7 +139,7 @@ async function showResults(query, mode = "") {
   const title = `${query}｜${SITE_TITLE}`;
   input.value = query;
   show(loadingView(), { title });
-  if (mode === "taigi" || mode === "mandarin") return showExamples(query, mode, seq, title);
+  if (isExampleMode(mode)) return showExamples(query, mode, seq, title);
   // 例句 load alongside the index; headword results show first, 例句 join them once loaded
   // (詞目 lists none, so it leaves the file unfetched)
   if (mode !== "entry") loadExampleSearch().catch(() => {});
@@ -202,13 +206,11 @@ function route() {
   const params = new URLSearchParams(location.search);
   currentEntryId = params.has("id") ? Number(params.get("id")) : null;
   renderBookmarks();
-  const query = params.get("q")?.trim();
-  // the search types belong to results pages only (an ?id= page wins over a stray q)
-  modeNav.hidden = !query || params.has("id");
   if (params.has("id")) return showEntry(params.get("id"));
+  const query = params.get("q")?.trim();
   if (query) {
-    modeNav.replaceChildren(...searchModeLinks(query, currentMode()));
-    return showResults(query, currentMode());
+    setSearchMode(pageMode());
+    return showResults(query, searchMode);
   }
   navSeq++;
   input.value = "";
@@ -236,7 +238,7 @@ const suggest = createSuggest({
   input,
   onDismiss: cancelSuggestions,
   box: document.getElementById("suggest"),
-  keepOpenWithin: settingsForm,
+  keepOpenWithin: [settingsForm, modeSelect],
   onOpen: (row) => navigate(row.getAttribute("href")),
   // the picked link's row stays as it was, only marking the pick, until the text changes
   onFilter: (query) => {
@@ -249,15 +251,33 @@ const suggest = createSuggest({
   },
   onSubmit: () => {
     const query = input.value.trim();
-    // a new search keeps the results page's type
-    if (query) navigate(searchHref(query, currentMode()));
+    if (query) navigate(searchHref(query, searchMode));
   },
 });
+
+// 台語例句 / 華語例句: the dropdown lists 例句 matched on that side, under a bare 全部 bar. The
+// 選單顯示 例句 switch does not apply: the type asks for 例句. Rows of another type never linger
+// under the pressed button while the 例句 file loads
+async function suggestExampleRows(query, side, seq) {
+  if (!exampleSearch) {
+    suggest.hide();
+    try {
+      await loadExampleSearch();
+    } catch {
+      return;
+    }
+    if (seq !== suggestSeq) return;
+  }
+  const examples = exampleSearch.search(query, CONFIG.LIMIT, { side });
+  shownChoices = allOnly(query);
+  suggest.render({ results: [] }, examples, shownChoices, { isExamplesOnly: true });
+}
 
 async function updateSuggestions() {
   const query = input.value.trim();
   if (!query) return suggest.hide();
   const seq = suggestSeq;
+  if (isExampleMode(searchMode)) return suggestExampleRows(query, searchMode, seq);
   if (!engine) {
     try {
       await loadEngine();
@@ -270,13 +290,13 @@ async function updateSuggestions() {
   const choices = pinnedChoices?.current === query ? pinnedChoices : filterChoices(query, engine);
   shownChoices = choices;
   // 選單顯示 俗語 / 異用字 / 例句 switches (src/settings.js → <html data-*>); the ?q= results page
-  // ignores them (its 全部 lists 俗諺, 異用字 hits and 例句; its search types pick headwords or 例句).
+  // ignores them (its 全部 lists 俗諺, 異用字 hits and 例句). 詞目 lists headwords only.
   // A result row is the best-ranked form of its entry, so an entry whose 異用字 spelling outranks
   // its 正字 hit is dropped with it
   const { suggestProverbs, suggestVariants, suggestExamples } = document.documentElement.dataset;
   if (suggestProverbs === "off") headwords.results = headwords.results.filter((res) => !res.proverb);
   if (suggestVariants === "off") headwords.results = headwords.results.filter((res) => res.via?.kind !== "variant");
-  if (suggestExamples === "off") return suggest.render(headwords, [], choices);
+  if (suggestExamples === "off" || searchMode === "entry") return suggest.render(headwords, [], choices);
   if (exampleSearch) return suggest.render(headwords, exampleSearch.search(query, SUGGEST_EXAMPLES_LIMIT), choices);
   // 例句 still loading: headwords show now, the list re-renders once 例句 arrive
   suggest.render(headwords, [], choices);
@@ -289,6 +309,20 @@ async function updateSuggestions() {
   if (seq !== suggestSeq || !examples.length) return;
   suggest.render(headwords, examples, choices);
 }
+
+// picking a type: on a results page whose query is still in the box it reloads that page in the
+// new type; otherwise it re-lists the dropdown for what is typed, and the box takes focus back
+modeSelect.addEventListener("change", () => {
+  setSearchMode(modeSelect.value);
+  // a 讀音 / 漢字 pick belongs to the headword list it was made in
+  pinnedChoices = null;
+  const query = input.value.trim();
+  const pageQuery = new URLSearchParams(location.search).get("q")?.trim();
+  if (query && query === pageQuery) return navigate(searchHref(query, searchMode));
+  input.focus();
+  cancelSuggestions();
+  updateSuggestions();
+});
 
 // the 例句 file loads only once someone starts searching, never on the bare home page
 input.addEventListener("focus", () => {
@@ -331,7 +365,7 @@ initSettings(settingsForm, localArea);
 let isPreviewingSettings = false;
 settingsForm.addEventListener("change", (ev) => {
   const resultsQuery = new URLSearchParams(location.search).get("q")?.trim();
-  if (ev.target.name === "zhuyinOrVowel" && resultsQuery) showResults(resultsQuery, currentMode());
+  if (ev.target.name === "zhuyinOrVowel" && resultsQuery) showResults(resultsQuery, pageMode());
   if (!isPreviewingSettings && !suggest.isOpen()) return;
   isPreviewingSettings = true;
   updateSuggestions();

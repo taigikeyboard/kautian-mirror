@@ -3,13 +3,9 @@ import { playButton } from "./audio.js";
 import { entryActions } from "./entry-actions.js";
 
 export const entryHref = (id) => `?id=${id}`;
-// mode: one of SEARCH_MODES' keys; "" (全部) stays out of the URL
+// mode: a search type (index.html #search-mode option value); "" (全部) stays out of the URL
 export const searchHref = (query, mode = "") =>
   `?q=${encodeURIComponent(query)}${mode ? `&mode=${mode}` : ""}`;
-
-// results-page search types, after the official site's 用臺灣台語查詞目 / 查用例 / 用華語查用例
-// (its 用華語查全文 needs a definition index the site does not ship)
-export const SEARCH_MODES = { "": "全部", entry: "詞目", taigi: "台語例句", mandarin: "華語例句" };
 
 export function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -130,16 +126,6 @@ export function filterLinks({ options, current }) {
     nav.append(link);
   }
   return nav;
-}
-
-// the results page's type links (main.js keeps the bar under the search box); current: a mode key
-export function searchModeLinks(query, current) {
-  return Object.entries(SEARCH_MODES).map(([mode, label]) => {
-    const link = el("a", "", label);
-    link.href = searchHref(query, mode);
-    if (mode === current) link.setAttribute("aria-current", "true");
-    return link;
-  });
 }
 
 // examples: 例句 hits listed under the headword results (empty until data/examples.json loads);
