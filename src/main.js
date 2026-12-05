@@ -221,16 +221,17 @@ async function updateSuggestions() {
     if (seq !== suggestSeq) return;
   }
   const headwords = engine.query(query, { limit: CONFIG.LIMIT, recencyRank: recency.rankOf });
+  const choices = readingChoices(query, engine.readingsOf);
   // 選單顯示 俗語 / 異用字 / 例句 switches (src/settings.js → <html data-*>); the ?q= results page
   // always lists 俗諺, 異用字 hits and 例句. A result row is the best-ranked form of its entry, so an entry
   // whose 異用字 spelling outranks its 正字 hit is dropped with it
   const { suggestProverbs, suggestVariants, suggestExamples } = document.documentElement.dataset;
   if (suggestProverbs === "off") headwords.results = headwords.results.filter((res) => !res.proverb);
   if (suggestVariants === "off") headwords.results = headwords.results.filter((res) => res.via?.kind !== "variant");
-  if (suggestExamples === "off") return suggest.render(headwords);
-  if (exampleSearch) return suggest.render(headwords, exampleSearch.search(query, SUGGEST_EXAMPLES_LIMIT));
+  if (suggestExamples === "off") return suggest.render(headwords, [], choices);
+  if (exampleSearch) return suggest.render(headwords, exampleSearch.search(query, SUGGEST_EXAMPLES_LIMIT), choices);
   // 例句 still loading: headwords show now, the list re-renders once 例句 arrive
-  suggest.render(headwords);
+  suggest.render(headwords, [], choices);
   try {
     await loadExampleSearch();
   } catch {
@@ -238,7 +239,7 @@ async function updateSuggestions() {
   }
   const examples = exampleSearch.search(query, SUGGEST_EXAMPLES_LIMIT);
   if (seq !== suggestSeq || !examples.length) return;
-  suggest.render(headwords, examples);
+  suggest.render(headwords, examples, choices);
 }
 
 // the 例句 file loads only once someone starts searching, never on the bare home page

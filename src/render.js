@@ -111,8 +111,9 @@ function rowList(rows) {
   return list;
 }
 
-// 讀音 links above the results (reading-filter.js): 全部 = the bare character, current only there
-function readingChoicesNav({ char, readings, isPair, active }) {
+// 讀音 links above the results and the dropdown's rows (reading-filter.js): 全部 = the bare
+// character, current only there
+export function readingChoicesNav({ char, readings, isPair, active }) {
   const nav = el("nav", "reading-choices");
   nav.setAttribute("aria-label", "讀音");
   const chip = (label, query, isCurrent) => {

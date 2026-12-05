@@ -2,7 +2,7 @@
 // content/ui.js: <a href> rows, textContent only, listeners bound once,
 // IME-safe keyboard handling. Positioned by CSS inside the search form.
 import { dropdownMaxHeight } from "../extension/src/content/ui.js";
-import { el, exampleRow, resultRow } from "./render.js";
+import { el, exampleRow, readingChoicesNav, resultRow } from "./render.js";
 
 const BOX_GAP = 8; // matches .suggest top: calc(100% + 8px)
 
@@ -64,9 +64,20 @@ export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, keepOpe
 
   // out: engine query() result { results, error }; errors show on the results page only
   // examples: 例句 hits listed after the headwords, under a non-selectable 例句 label
-  function render({ results, error }, examples = []) {
+  // choices: readingChoices() — 讀音 links above the rows, each opening a filtered results page;
+  // links, not options, so arrow keys still walk the rows only
+  function render({ results, error }, examples = [], choices = null) {
     clear();
     if (error || (!results.length && !examples.length)) return hide();
+    if (choices) {
+      // inside the listbox: presentational (an aria-label would void the role), and 全部 marks
+      // the listed filter, not a page being shown
+      const nav = readingChoicesNav(choices);
+      nav.setAttribute("role", "presentation");
+      nav.removeAttribute("aria-label");
+      nav.querySelector("[aria-current]")?.setAttribute("aria-current", "true");
+      box.append(nav);
+    }
     results.forEach((res) => addOption(resultRow(res)));
     if (examples.length) {
       const heading = el("div", "suggest-heading", "例句");
@@ -102,8 +113,17 @@ export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, keepOpe
     const idx = rows.indexOf(ev.target.closest(".row"));
     if (idx >= 0 && idx !== active) setActive(idx);
   });
-  // row clicks are plain <a href> links; the app's link router handles them
-  box.addEventListener("click", hide);
+  // row and 讀音 clicks are plain <a href> links; the app's link router handles them. A tap
+  // between links (the 讀音 gaps, the 例句 label) leaves the list open
+  box.addEventListener("click", (ev) => {
+    if (ev.target.closest("a")) hide();
+  });
+  // Escape from a Tab-focused link inside the list, as from the input
+  box.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    hide();
+    input.focus();
+  });
 
   document.addEventListener("pointerdown", (ev) => {
     if (ev.target !== input && !box.contains(ev.target) && !keepOpenWithin?.contains(ev.target)) hide();
