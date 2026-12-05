@@ -452,5 +452,25 @@ export function createEngine(packed) {
     return [...new Set(rows.map((i) => d.tl[i]))];
   }
 
-  return { query, readingsOf, randomMainId, randomProverbId, size: n };
+  // Every one-character headword read as `reading` (kiann → 行, 囝, 驚, 件 …), the inverse of
+  // readingsOf: toned input must match the tone (TL, POJ or TL digits), toneless any tone.
+  // Same rows as readingsOf; more used entries first, then row order.
+  let singleCharRows = null;
+  function charsOf(reading) {
+    const typed = normalizeLatin(reading);
+    if (!typed.tlKey) return [];
+    singleCharRows ??= d.hanzi.flatMap((hanzi, i) =>
+      Array.from(hanzi).length === 1 && !(d.flags[i] & FLAG.ALIAS) && !isVariantSpelling(i) ? [i] : []);
+    const toned = new Set([typed.toned, typed.tonedTl]);
+    const matches = typed.hasTone
+      ? (i) => [d.tl[i], d.poj[i], d.tlNum[i]].some((form) => toned.has(form.toLowerCase()))
+      : (i) => tlNotone[i] === typed.tlKey || pojNotone[i] === typed.pojKey;
+    const rows = singleCharRows.filter(matches).sort((a, b) => d.pop[a] - d.pop[b] || a - b);
+    // one spelling per folded character (臺 / 台 search alike): the most used one
+    const byFold = new Map();
+    for (const i of rows) if (!byFold.has(hanziFold[i])) byFold.set(hanziFold[i], d.hanzi[i]);
+    return [...byFold.values()];
+  }
+
+  return { query, readingsOf, charsOf, randomMainId, randomProverbId, size: n };
 }

@@ -2,14 +2,14 @@
 // content/ui.js: <a href> rows, textContent only, listeners bound once,
 // IME-safe keyboard handling. Positioned by CSS inside the search form.
 import { dropdownMaxHeight } from "../extension/src/content/ui.js";
-import { el, exampleRow, readingChoiceLinks, resultRow } from "./render.js";
+import { el, exampleRow, filterLinks, resultRow } from "./render.js";
 
 const BOX_GAP = 8; // matches .suggest top: calc(100% + 8px)
 
 // onDismiss runs on every hide (Escape, outside click, navigation) so the caller
 // can cancel pending suggestion updates that would otherwise reopen the list.
 // keepOpenWithin: clicks inside it (the settings panel) leave the list open
-// onFilter(query): a 讀音 link was picked — the caller puts query in the box and re-renders
+// onFilter(query): a filter link was picked — the caller puts query in the box and re-renders
 export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, onFilter, keepOpenWithin }) {
   input.setAttribute("role", "combobox");
   input.setAttribute("aria-autocomplete", "list");
@@ -65,12 +65,12 @@ export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, onFilte
 
   // out: engine query() result { results, error }; errors show on the results page only
   // examples: 例句 hits listed after the headwords, under a non-selectable 例句 label
-  // choices: readingChoices() — 讀音 links above the rows; picking one filters this list in place
+  // choices: filterChoices() — 讀音 / 漢字 links above the rows; picking one filters this list in place
   // (onFilter). Links, not options, so arrow keys still walk the rows only
   function render({ results, error }, examples = [], choices = null) {
     clear();
     if (error || (!results.length && !examples.length)) return hide();
-    if (choices) box.append(readingChoiceLinks(choices));
+    if (choices) box.append(filterLinks(choices));
     results.forEach((res) => addOption(resultRow(res)));
     if (examples.length) {
       const heading = el("div", "suggest-heading", "例句");
@@ -106,11 +106,11 @@ export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, onFilte
     const idx = rows.indexOf(ev.target.closest(".row"));
     if (idx >= 0 && idx !== active) setActive(idx);
   });
-  // row clicks are plain <a href> links the app's link router follows; a 讀音 link filters the
-  // list instead (default prevented, so the router skips it). A tap between links (the 讀音
+  // row clicks are plain <a href> links the app's link router follows; a filter link filters the
+  // list instead (default prevented, so the router skips it). A tap between links (the filter
   // gaps, the 例句 label) leaves the list open
   box.addEventListener("click", (ev) => {
-    const choice = ev.target.closest(".reading-choices a");
+    const choice = ev.target.closest(".filter-links a");
     if (choice) {
       ev.preventDefault();
       onFilter(choice.dataset.query);

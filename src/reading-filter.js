@@ -1,22 +1,40 @@
-// 讀音 choices above a single-character search: each reading links to a 字=音 search (行 → 行=hîng)
+// Filter links atop the search dropdown, each a 字=音 search: a character lists its readings
+// (行 → 行=kiânn, 行=hîng …), a syllable lists the characters read so (kiann → 行=kiann, 驚=kiann …)
 import { normalizeLatin } from "../extension/src/search/normalize.js";
 import { parseMixed } from "../extension/src/search/mixed.js";
 
 const SINGLE_HAN_RE = /^\p{Script=Han}$/u;
+// one romanized syllable: no hyphen or space (kiânn, kiann5, kiâⁿ)
+const SINGLE_SYLLABLE_RE = /^[\p{Script=Latin}\p{M}0-9ⁿᴺ]+$/u;
+// most-used characters only: a common syllable reads as dozens (si → 27)
+const MAX_CHARS = 8;
 
-// query: the ?q= text; readingsOf(char): the engine's readings of a one-character headword.
-// → { char, readings: [tl], isPair, active: tl | null } when the query is one character or one
-// 字=音 pair (行=hîng) and the character has two or more readings, else null. active = the chip
-// the typed pair reading names (hing5 → hîng); a toneless or partial reading names none.
-export function readingChoices(query, readingsOf) {
+const option = (label, query) => ({ label, query });
+
+// query: the box text; engine: { readingsOf, charsOf }.
+// → { options: [{ label, query }], current: query | null } — options[0] is 全部 (the unfiltered
+// text) — or null when the text is neither one character / one 字=音 pair with two or more
+// readings nor one syllable with two or more characters. current = the option the text is;
+// a typed pair names its reading's option (行=hing5 → 行=hîng), a toneless or partial one none.
+export function filterChoices(query, { readingsOf, charsOf }) {
   const text = query.trim();
   const tokens = parseMixed(text)?.tokens;
   const pair = tokens?.length === 1 && tokens[0].reading ? tokens[0] : null;
   const char = pair ? pair.char : text;
-  if (!SINGLE_HAN_RE.test(char)) return null;
-  const readings = readingsOf(char);
-  if (readings.length < 2) return null;
-  const typed = pair?.reading.tonedTl;
-  const active = pair?.reading.hasTone ? readings.find((tl) => normalizeLatin(tl).tonedTl === typed) ?? null : null;
-  return { char, readings, isPair: Boolean(pair), active };
+  if (SINGLE_HAN_RE.test(char)) {
+    const readings = readingsOf(char);
+    if (readings.length < 2) return null;
+    const typed = pair?.reading;
+    const named = typed?.hasTone ? readings.find((tl) => normalizeLatin(tl).tonedTl === typed.tonedTl) : undefined;
+    return {
+      options: [option("全部", char), ...readings.map((tl) => option(tl, `${char}=${tl}`))],
+      current: !pair ? char : named ? `${char}=${named}` : null,
+    };
+  }
+  if (SINGLE_SYLLABLE_RE.test(text)) {
+    const chars = charsOf(text).slice(0, MAX_CHARS);
+    if (chars.length < 2) return null;
+    return { options: [option("全部", text), ...chars.map((hanzi) => option(hanzi, `${hanzi}=${text}`))], current: text };
+  }
+  return null;
 }

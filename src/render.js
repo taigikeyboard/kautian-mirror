@@ -111,20 +111,18 @@ function rowList(rows) {
   return list;
 }
 
-// 讀音 links above the dropdown's rows (reading-filter.js; suggest.js filters in place):
-// 全部 = the bare character, current only there. Presentational: it sits inside the listbox
-export function readingChoiceLinks({ char, readings, isPair, active }) {
-  const nav = el("div", "reading-choices");
+// filter links above the dropdown's rows (reading-filter.js; suggest.js filters in place).
+// Presentational: it sits inside the listbox
+export function filterLinks({ options, current }) {
+  const nav = el("div", "filter-links");
   nav.setAttribute("role", "presentation");
-  const chip = (label, query, isCurrent) => {
+  for (const { label, query } of options) {
     const link = el("a", "", label);
     link.href = searchHref(query);
     link.dataset.query = query;
-    if (isCurrent) link.setAttribute("aria-current", "true");
+    if (query === current) link.setAttribute("aria-current", "true");
     nav.append(link);
-  };
-  chip("全部", char, !isPair);
-  for (const tl of readings) chip(tl, `${char}=${tl}`, tl === active);
+  }
   return nav;
 }
 

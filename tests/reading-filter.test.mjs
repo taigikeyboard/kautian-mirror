@@ -1,43 +1,69 @@
-// 讀音 choices on the results page, against the real search index
+// Dropdown filter links, against the real search index
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createEngine } from "../extension/src/search/engine.js";
-import { readingChoices } from "../src/reading-filter.js";
+import { filterChoices } from "../src/reading-filter.js";
 
 const engine = createEngine(JSON.parse(readFileSync(new URL("../extension/data/kautian.min.json", import.meta.url), "utf8")));
-const choicesFor = (query) => readingChoices(query, engine.readingsOf);
+const choicesFor = (query) => filterChoices(query, engine);
+const labels = (choices) => choices.options.map((option) => option.label);
 
-test("readingChoices: one character lists every headword reading, 全部 current", () => {
+test("a character lists every headword reading, each a 字=音 query; 全部 current", () => {
   const choices = choicesFor("行");
-  assert.equal(choices.char, "行");
-  assert.deepEqual([...choices.readings].sort(), ["hâng", "hîng", "hīng", "kiânn", "lîng"]);
-  assert.deepEqual([choices.isPair, choices.active], [false, null]);
+  assert.equal(choices.options[0].query, "行");
+  assert.deepEqual(labels(choices).slice(1).sort(), ["hâng", "hîng", "hīng", "kiânn", "lîng"]);
+  assert.ok(choices.options.some((option) => option.query === "行=hîng"));
+  assert.equal(choices.current, "行");
 });
 
-test("readingChoices: a second reading of one entry counts (做 tsò / tsuè, 人 lîn)", () => {
+test("readings: a second reading of one entry counts (做 tsò / tsuè, 人 lîn)", () => {
   // trace: entry 6913 has forms 做 tsò + 做 tsuè; query() keeps one row per entry, readingsOf both
-  assert.deepEqual([...choicesFor("做").readings].sort(), ["tsuè", "tsò"]);
-  assert.ok(choicesFor("人").readings.includes("lîn"));
+  assert.deepEqual(labels(choicesFor("做")).slice(1).sort(), ["tsuè", "tsò"]);
+  assert.ok(labels(choicesFor("人")).includes("lîn"));
 });
 
-test("readingChoices: 語音差異 / 詞彙比較 aliases and 異用字 spellings stay out", () => {
+test("readings: 語音差異 / 詞彙比較 aliases and 異用字 spellings stay out", () => {
   // trace: 去 khìr / khù are 語音差異 aliases of 1395; 到 kàu reaches 甲 as a 異用字 spelling;
   // 老 lǎu is a 詞彙比較 word of another entry
   assert.equal(choicesFor("去"), null); // khì alone
-  assert.ok(!choicesFor("甲").readings.includes("kàu"));
-  assert.ok(!(choicesFor("老")?.readings ?? []).includes("lǎu"));
+  assert.ok(!labels(choicesFor("甲")).includes("kàu"));
+  assert.ok(!labels(choicesFor("老")).includes("lǎu"));
 });
 
-test("readingChoices: a 字=音 query marks its chip; toneless or partial marks none, 全部 neither", () => {
-  for (const query of ["行=hîng", " 行＝hîng ", "行=hing5"]) {
-    assert.deepEqual([choicesFor(query).isPair, choicesFor(query).active], [true, "hîng"], query);
-  }
-  for (const query of ["行=hing", "行=hî"]) {
-    assert.deepEqual([choicesFor(query).isPair, choicesFor(query).active], [true, null], query);
+test("a typed 字=音 pair marks its reading; toneless or partial marks none", () => {
+  for (const query of ["行=hîng", " 行＝hîng ", "行=hing5"]) assert.equal(choicesFor(query).current, "行=hîng", query);
+  for (const query of ["行=hing", "行=hî"]) assert.equal(choicesFor(query).current, null, query);
+});
+
+test("a syllable lists the characters read so, most used first, at most 8", () => {
+  // trace: charsOf("kiann") = 行 囝 驚 件 京 鏡 健 檠 (toneless: any tone)
+  const choices = choicesFor("kiann");
+  assert.deepEqual(labels(choices), ["全部", "行", "囝", "驚", "件", "京", "鏡", "健", "檠"]);
+  assert.ok(choices.options.some((option) => option.query === "驚=kiann"));
+  assert.equal(choices.current, "kiann");
+  assert.deepEqual(labels(choicesFor("kiânn")), ["全部", "行", "檠"]); // toned: kiânn only
+  assert.deepEqual(labels(choicesFor("kiann5")), ["全部", "行", "檠"]);
+  assert.equal(choicesFor("si").options.length, 9); // 27 characters, capped
+});
+
+test("words, multi-syllable romanization, multi-pair queries and single matches show none", () => {
+  for (const query of ["行為", "kiânn-lōo", "kiann lōo", "行=hîng為=uî", "", "台", "臺=tâi", "ㄎㄧㄚ"]) {
+    assert.equal(choicesFor(query), null, query);
   }
 });
 
-test("readingChoices: words, romanization, multi-pair queries and one-reading characters show none", () => {
-  for (const query of ["行為", "hîng", "行=hîng為=uî", "", "台", "臺=tâi"]) assert.equal(choicesFor(query), null, query);
+test("syllables: POJ, ⁿ, capitals and NFD find the same characters; 臺 / 台 count once", () => {
+  for (const reading of ["kiâⁿ", "Kiânn", "kiânn".normalize("NFD")]) assert.deepEqual(labels(choicesFor(reading)), ["全部", "行", "檠"], reading);
+  assert.ok(labels(choicesFor("chia̍h")).includes("食"));
+  const tai = labels(choicesFor("tâi"));
+  assert.equal(tai.filter((label) => label === "臺" || label === "台").length, 1);
+  assert.equal(choicesFor("kiánn"), null); // 囝 alone
+  assert.equal(choicesFor("tk"), null); // abbreviation, not a syllable
+});
+
+test("every 漢字 link finds its character: 驚=kiann lists 驚 first", () => {
+  for (const { label, query } of choicesFor("kiann").options.slice(1)) {
+    assert.equal(engine.query(query).results[0]?.hanzi, label, query);
+  }
 });

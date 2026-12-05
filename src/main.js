@@ -9,7 +9,7 @@ import { createExampleSearch } from "./example-search.js";
 import { EXAMPLES_PATH, INDEX_PATH, bucketOf, shardPath } from "./data-paths.js";
 import { initSettings } from "./settings.js";
 import { initSidebar } from "./sidebar.js";
-import { readingChoices } from "./reading-filter.js";
+import { filterChoices } from "./reading-filter.js";
 
 const RESULTS_LIMIT = 200;
 const EXAMPLES_LIMIT = 5;
@@ -188,6 +188,10 @@ function navigate(href) {
 }
 
 // --- search-as-you-type ---
+// filter links: the row last rendered, and the row kept after a pick (kiann → 驚=kiann keeps the
+// 漢字 row rather than switching to 驚's readings)
+let shownChoices = null;
+let pinnedChoices = null;
 let typingTimer = 0;
 let suggestSeq = 0; // bumped on dismiss/typing so a slow index load cannot reopen the list
 function cancelSuggestions() {
@@ -201,7 +205,9 @@ const suggest = createSuggest({
   box: document.getElementById("suggest"),
   keepOpenWithin: settingsForm,
   onOpen: (row) => navigate(row.getAttribute("href")),
+  // the picked link's row stays as it was, only marking the pick, until the text changes
   onFilter: (query) => {
+    pinnedChoices = { ...shownChoices, current: query };
     input.value = query;
     input.focus();
     cancelSuggestions();
@@ -227,7 +233,8 @@ async function updateSuggestions() {
     if (seq !== suggestSeq) return;
   }
   const headwords = engine.query(query, { limit: CONFIG.LIMIT, recencyRank: recency.rankOf });
-  const choices = readingChoices(query, engine.readingsOf);
+  const choices = pinnedChoices?.current === query ? pinnedChoices : filterChoices(query, engine);
+  shownChoices = choices;
   // 選單顯示 俗語 / 異用字 / 例句 switches (src/settings.js → <html data-*>); the ?q= results page
   // always lists 俗諺, 異用字 hits and 例句. A result row is the best-ranked form of its entry, so an entry
   // whose 異用字 spelling outranks its 正字 hit is dropped with it
@@ -254,6 +261,7 @@ input.addEventListener("focus", () => {
   loadExampleSearch().catch(() => {});
 });
 input.addEventListener("input", () => {
+  pinnedChoices = null;
   cancelSuggestions();
   suggest.clearActive();
   typingTimer = setTimeout(updateSuggestions, CONFIG.DEBOUNCE_MS);
