@@ -202,6 +202,13 @@ const suggest = createSuggest({
   box: document.getElementById("suggest"),
   keepOpenWithin: settingsForm,
   onOpen: (row) => navigate(row.getAttribute("href")),
+  onFilter: (query) => {
+    input.value = query;
+    input.focus();
+    cancelSuggestions();
+    suggest.clearActive();
+    updateSuggestions();
+  },
   onSubmit: () => {
     const query = input.value.trim();
     if (query) navigate(searchHref(query));

@@ -119,6 +119,7 @@ export function readingChoicesNav({ char, readings, isPair, active }) {
   const chip = (label, query, isCurrent) => {
     const link = el("a", "", label);
     link.href = searchHref(query);
+    link.dataset.query = query;
     if (isCurrent) link.setAttribute("aria-current", "page");
     nav.append(link);
   };

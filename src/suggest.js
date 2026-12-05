@@ -9,7 +9,8 @@ const BOX_GAP = 8; // matches .suggest top: calc(100% + 8px)
 // onDismiss runs on every hide (Escape, outside click, navigation) so the caller
 // can cancel pending suggestion updates that would otherwise reopen the list.
 // keepOpenWithin: clicks inside it (the settings panel) leave the list open
-export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, keepOpenWithin }) {
+// onFilter(query): a 讀音 link was picked — the caller puts query in the box and re-renders
+export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, onFilter, keepOpenWithin }) {
   input.setAttribute("role", "combobox");
   input.setAttribute("aria-autocomplete", "list");
   input.setAttribute("aria-controls", box.id);
@@ -64,8 +65,8 @@ export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, keepOpe
 
   // out: engine query() result { results, error }; errors show on the results page only
   // examples: 例句 hits listed after the headwords, under a non-selectable 例句 label
-  // choices: readingChoices() — 讀音 links above the rows, each opening a filtered results page;
-  // links, not options, so arrow keys still walk the rows only
+  // choices: readingChoices() — 讀音 links above the rows; picking one filters this list in place
+  // (onFilter). Links, not options, so arrow keys still walk the rows only
   function render({ results, error }, examples = [], choices = null) {
     clear();
     if (error || (!results.length && !examples.length)) return hide();
@@ -113,10 +114,17 @@ export function createSuggest({ input, box, onOpen, onSubmit, onDismiss, keepOpe
     const idx = rows.indexOf(ev.target.closest(".row"));
     if (idx >= 0 && idx !== active) setActive(idx);
   });
-  // row and 讀音 clicks are plain <a href> links; the app's link router handles them. A tap
-  // between links (the 讀音 gaps, the 例句 label) leaves the list open
+  // row clicks are plain <a href> links the app's link router follows; a 讀音 link filters the
+  // list instead (default prevented, so the router skips it). A tap between links (the 讀音
+  // gaps, the 例句 label) leaves the list open
   box.addEventListener("click", (ev) => {
-    if (ev.target.closest("a")) hide();
+    const choice = ev.target.closest(".reading-choices a");
+    if (choice) {
+      ev.preventDefault();
+      onFilter(choice.dataset.query);
+    } else if (ev.target.closest("a")) {
+      hide();
+    }
   });
   // Escape from a Tab-focused link inside the list, as from the input
   box.addEventListener("keydown", (ev) => {
