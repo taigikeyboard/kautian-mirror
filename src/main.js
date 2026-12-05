@@ -3,7 +3,7 @@ import { createEngine } from "../extension/src/search/engine.js";
 import { CONFIG } from "../extension/src/content/config.js";
 import { createRecency } from "../extension/src/content/recency.js";
 import { createSuggest } from "./suggest.js";
-import { bookmarkRows, entryView, loadingView, resultsView, searchHref, statusView } from "./render.js";
+import { SEARCH_MODES, bookmarkRows, entryView, loadingView, resultsView, searchHref, searchModeLinks, statusView } from "./render.js";
 import { createBookmarks } from "./bookmarks.js";
 import { createExampleSearch } from "./example-search.js";
 import { EXAMPLES_PATH, INDEX_PATH, bucketOf, shardPath } from "./data-paths.js";
@@ -54,6 +54,13 @@ const input = document.getElementById("q");
 const form = input.form;
 const settingsForm = document.getElementById("settings");
 const view = document.getElementById("view");
+const modeNav = document.getElementById("search-modes");
+
+// ?mode= of the current URL; anything unknown reads as 全部 ("")
+function currentMode() {
+  const mode = new URLSearchParams(location.search).get("mode") ?? "";
+  return Object.hasOwn(SEARCH_MODES, mode) ? mode : "";
+}
 
 // missingAs: value to resolve with on HTTP 404 instead of failing
 function fetchJson(url, { missingAs } = {}) {
@@ -122,13 +129,16 @@ function show(node, { title = HOME_TITLE, isIndexable = false } = {}) {
 // and the results page
 const searchSettings = () => ({ zhuyinOrVowel: document.documentElement.dataset.zhuyinOrVowel !== "off" });
 
-async function showResults(query) {
+// mode: "" headwords then 例句; entry headwords only; taigi / mandarin 例句 only, matched on that side
+async function showResults(query, mode = "") {
   const seq = ++navSeq;
   const title = `${query}｜${SITE_TITLE}`;
   input.value = query;
   show(loadingView(), { title });
+  if (mode === "taigi" || mode === "mandarin") return showExamples(query, mode, seq, title);
   // 例句 load alongside the index; headword results show first, 例句 join them once loaded
-  loadExampleSearch().catch(() => {});
+  // (詞目 lists none, so it leaves the file unfetched)
+  if (mode !== "entry") loadExampleSearch().catch(() => {});
   let headwords;
   try {
     const loaded = await loadEngine();
@@ -138,9 +148,10 @@ async function showResults(query) {
   } catch (err) {
     if (seq !== navSeq) return;
     console.warn("index.load.failed", err.message);
-    show(statusView("詞典資料載入失敗", () => showResults(query)));
+    show(statusView("詞典資料載入失敗", () => showResults(query, mode)));
     return;
   }
+  if (mode === "entry") return;
   try {
     const examples = (await loadExampleSearch()).search(query, EXAMPLES_LIMIT);
     if (seq !== navSeq || !examples.length) return;
@@ -148,6 +159,19 @@ async function showResults(query) {
   } catch (err) {
     // headword results stay; the next search retries the 例句 load
     console.warn("examples.load.failed", err.message);
+  }
+}
+
+// 例句 as the whole result: same cap as headword results
+async function showExamples(query, side, seq, title) {
+  try {
+    const examples = (await loadExampleSearch()).search(query, RESULTS_LIMIT, { side });
+    if (seq !== navSeq) return;
+    show(resultsView(query, { results: [] }, examples, { isExamplesOnly: true }), { title });
+  } catch (err) {
+    if (seq !== navSeq) return;
+    console.warn("examples.load.failed", err.message);
+    show(statusView("例句資料載入失敗", () => showResults(query, side)));
   }
 }
 
@@ -178,9 +202,14 @@ function route() {
   const params = new URLSearchParams(location.search);
   currentEntryId = params.has("id") ? Number(params.get("id")) : null;
   renderBookmarks();
-  if (params.has("id")) return showEntry(params.get("id"));
   const query = params.get("q")?.trim();
-  if (query) return showResults(query);
+  // the search types belong to results pages only (an ?id= page wins over a stray q)
+  modeNav.hidden = !query || params.has("id");
+  if (params.has("id")) return showEntry(params.get("id"));
+  if (query) {
+    modeNav.replaceChildren(...searchModeLinks(query, currentMode()));
+    return showResults(query, currentMode());
+  }
   navSeq++;
   input.value = "";
   show(null, { isIndexable: true });
@@ -220,7 +249,8 @@ const suggest = createSuggest({
   },
   onSubmit: () => {
     const query = input.value.trim();
-    if (query) navigate(searchHref(query));
+    // a new search keeps the results page's type
+    if (query) navigate(searchHref(query, currentMode()));
   },
 });
 
@@ -240,8 +270,9 @@ async function updateSuggestions() {
   const choices = pinnedChoices?.current === query ? pinnedChoices : filterChoices(query, engine);
   shownChoices = choices;
   // 選單顯示 俗語 / 異用字 / 例句 switches (src/settings.js → <html data-*>); the ?q= results page
-  // always lists 俗諺, 異用字 hits and 例句. A result row is the best-ranked form of its entry, so an entry
-  // whose 異用字 spelling outranks its 正字 hit is dropped with it
+  // ignores them (its 全部 lists 俗諺, 異用字 hits and 例句; its search types pick headwords or 例句).
+  // A result row is the best-ranked form of its entry, so an entry whose 異用字 spelling outranks
+  // its 正字 hit is dropped with it
   const { suggestProverbs, suggestVariants, suggestExamples } = document.documentElement.dataset;
   if (suggestProverbs === "off") headwords.results = headwords.results.filter((res) => !res.proverb);
   if (suggestVariants === "off") headwords.results = headwords.results.filter((res) => res.via?.kind !== "variant");
@@ -300,7 +331,7 @@ initSettings(settingsForm, localArea);
 let isPreviewingSettings = false;
 settingsForm.addEventListener("change", (ev) => {
   const resultsQuery = new URLSearchParams(location.search).get("q")?.trim();
-  if (ev.target.name === "zhuyinOrVowel" && resultsQuery) showResults(resultsQuery);
+  if (ev.target.name === "zhuyinOrVowel" && resultsQuery) showResults(resultsQuery, currentMode());
   if (!isPreviewingSettings && !suggest.isOpen()) return;
   isPreviewingSettings = true;
   updateSuggestions();

@@ -115,7 +115,7 @@ a:hover { text-decoration: underline; }
   cursor: pointer;
   transition: color 0.2s, background 0.2s;
 }
-.corner-button:hover, .play:hover, .entry-action:hover, .retry:hover, .filter-links a:hover { background: var(--hover); }
+.corner-button:hover, .play:hover, .entry-action:hover, .retry:hover, :is(.filter-links, .search-modes) a:hover { background: var(--hover); }
 .corner-button:focus-visible, .play:focus-visible, .entry-action:focus-visible, .retry:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
 .corner-button { color: var(--secondary); }
@@ -427,7 +427,18 @@ h1 {
   border-bottom: 1px solid var(--hairline);
   background: var(--card);
 }
-.filter-links a {
+/* the results page's search types under the search box (render.js searchModeLinks), the same
+   chips; one line, sideways scroll on a narrow screen */
+.search-modes {
+  display: flex;
+  gap: 0.375rem;
+  width: 100%;
+  margin-top: 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.search-modes[hidden] { display: none; }
+:is(.filter-links, .search-modes) a {
   flex: none;
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--border);
@@ -435,8 +446,8 @@ h1 {
   color: var(--text);
   font-size: 0.9375rem;
 }
-.filter-links a:hover { text-decoration: none; }
-.filter-links a[aria-current] { border-color: var(--accent); background: var(--accent); color: #fff; }
+:is(.filter-links, .search-modes) a:hover { text-decoration: none; }
+:is(.filter-links, .search-modes) a[aria-current] { border-color: var(--accent); background: var(--accent); color: #fff; }
 /* 例句 hits under the headword results: sentence, romanization, 華語 stacked */
 .results-heading { margin: 1.75rem 0 1rem; color: var(--secondary); font-size: 0.9375rem; font-weight: normal; }
 .results-heading:first-child { margin-top: 0; }

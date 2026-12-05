@@ -13,6 +13,9 @@ Live: <https://taigikeyboard.tw/kautian-mirror/>
   a character pinned to its reading (`行=hîng` → 行為, 旅行; not 行路 kiânn-lōo),
   Zhuyin keyboard input, Taiwanese Phonetic Symbols (tone marks or Tâi-lô tone numbers: `ㄒㄧ1`,
   `ㄒㄧㆷ4`), abbreviations, raw regex
+- Results page search types under the search box: 全部 (headwords, then 例句), 詞目, 台語例句
+  (the sentence or its Tâi-lô), 華語例句 (the Mandarin translation) — after the official site's
+  search types, without its 用華語查全文
 - Entry pages: readings (TL + auto-converted POJ and 方音符號), senses, examples, alternative readings,
   variant characters, 又見音 (same-hanzi entries), synonyms and antonyms, 語音差異 (accent readings),
   詞彙比較 (per-accent vocabulary tables; both tables also show converted POJ / 方音符號), word audio
@@ -22,7 +25,7 @@ Live: <https://taigikeyboard.tw/kautian-mirror/>
   credit, copied straight to the clipboard with no share sheet; downloaded where the browser cannot
   copy images), and a link to the same
   entry on the official site (new tab)
-- Shareable URLs: `?q=<query>` for a result list, `?id=<entry id>` for an entry (same ids as the
+- Shareable URLs: `?q=<query>` for a result list (`&mode=entry|taigi|mandarin` for a search type), `?id=<entry id>` for an entry (same ids as the
   official site)
 - Left sidebar (collapsed by default; the top-left button docks it on wide screens, a drawer on phones;
   groups fold under their titles, as on taigikeyboard.tw/web/):

@@ -66,3 +66,17 @@ test("exampleSearch_limit_capsHitsInRowOrder", () => {
   assert.deepEqual(twice.search("一", 1).map((hit) => hit.entryId), [1]);
   assert.deepEqual(twice.search("tsit", 5).map((hit) => hit.entryId), [1, 2]);
 });
+
+test("exampleSearch_side_matchesTaigiOr華語Only", () => {
+  const sideIds = (query, side) => engine.search(query, 5, { side }).map((hit) => hit.entryId);
+  // 嬰仔 is in the sentence only, 滿身大汗 in the 華語 only, 台灣 in both (台/臺 folded)
+  assert.deepEqual(sideIds("嬰仔", "taigi"), [10]);
+  assert.deepEqual(sideIds("嬰仔", "mandarin"), []);
+  assert.deepEqual(sideIds("滿身大汗", "taigi"), []);
+  assert.deepEqual(sideIds("滿身大汗", "mandarin"), [10]);
+  assert.deepEqual(sideIds("台灣", "taigi"), [30]);
+  assert.deepEqual(sideIds("台灣", "mandarin"), [30]);
+  // romanization belongs to the Taiwanese side
+  assert.deepEqual(sideIds("sin khu", "taigi"), [10]);
+  assert.deepEqual(sideIds("sin khu", "mandarin"), []);
+});

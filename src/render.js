@@ -3,7 +3,13 @@ import { playButton } from "./audio.js";
 import { entryActions } from "./entry-actions.js";
 
 export const entryHref = (id) => `?id=${id}`;
-export const searchHref = (query) => `?q=${encodeURIComponent(query)}`;
+// mode: one of SEARCH_MODES' keys; "" (全部) stays out of the URL
+export const searchHref = (query, mode = "") =>
+  `?q=${encodeURIComponent(query)}${mode ? `&mode=${mode}` : ""}`;
+
+// results-page search types, after the official site's 用臺灣台語查詞目 / 查用例 / 用華語查用例
+// (its 用華語查全文 needs a definition index the site does not ship)
+export const SEARCH_MODES = { "": "全部", entry: "詞目", taigi: "台語例句", mandarin: "華語例句" };
 
 export function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -126,15 +132,25 @@ export function filterLinks({ options, current }) {
   return nav;
 }
 
-// examples: 例句 hits listed under the headword results (empty until data/examples.json loads)
-export function resultsView(query, { results, error }, examples = []) {
+// the results page's type links (main.js keeps the bar under the search box); current: a mode key
+export function searchModeLinks(query, current) {
+  return Object.entries(SEARCH_MODES).map(([mode, label]) => {
+    const link = el("a", "", label);
+    link.href = searchHref(query, mode);
+    if (mode === current) link.setAttribute("aria-current", "true");
+    return link;
+  });
+}
+
+// examples: 例句 hits listed under the headword results (empty until data/examples.json loads);
+// isExamplesOnly: a 台語例句 / 華語例句 page, where the 例句 label would only repeat the type
+export function resultsView(query, { results, error }, examples = [], { isExamplesOnly = false } = {}) {
   if (error) return statusView(regexErrorText(error));
   if (!results.length && !examples.length) return statusView(`「${query}」揣無`);
   const frag = document.createDocumentFragment();
   if (results.length) frag.append(rowList(results.map(resultRow)));
-  if (examples.length) {
-    frag.append(el("h2", "results-heading", "例句"), rowList(examples.map((example) => exampleRow(example))));
-  }
+  if (examples.length && !isExamplesOnly) frag.append(el("h2", "results-heading", "例句"));
+  if (examples.length) frag.append(rowList(examples.map((example) => exampleRow(example))));
   return frag;
 }
 
