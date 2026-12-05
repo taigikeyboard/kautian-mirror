@@ -24,7 +24,6 @@ export function viaHintText({ kind, text, tl, poj, tps }, { showPoj, showTps }) 
 export function createUI({
   input,
   buildHref,
-  onFill,
   onSelect = () => {},
   getSettings = () => DEFAULT_SETTINGS,
 }) {
@@ -193,12 +192,7 @@ export function createUI({
         if (active >= 0) {
           ev.preventDefault(); // block form submit; open the selected row instead
           onSelect(results[active]);
-          if (ev.shiftKey) {
-            onFill(results[active]);
-            hide();
-          } else {
-            window.location.href = rows[active].href;
-          }
+          window.location.href = rows[active].href;
         }
         // no row selected → let the host form submit normally
         break;
@@ -220,12 +214,7 @@ export function createUI({
     const row = ev.target.closest(".stnp-row");
     if (!row) return;
     onSelect(results[Number(row.dataset.idx)]);
-    if (ev.shiftKey) {
-      ev.preventDefault();
-      onFill(results[Number(row.dataset.idx)]);
-      hide();
-    }
-    // plain click follows the <a> native navigation
+    // the click follows the <a> native navigation (modifier keys open a new tab / window)
   });
 
   document.addEventListener("pointerdown", (ev) => {

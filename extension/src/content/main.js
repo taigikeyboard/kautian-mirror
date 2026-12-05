@@ -48,12 +48,6 @@ function init() {
     onSelect: (res) => {
       if (getSettings().rememberRecent) recency.record(res.id);
     },
-    onFill: (res) => {
-      input.value = res.tl;
-      // hand control back to the host page (synthetic input event)
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.focus();
-    },
   });
 
   function ensureData() {
