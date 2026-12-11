@@ -54,10 +54,11 @@ function renderBookmarks() {
 }
 const bookmarks = createBookmarks(localArea, renderBookmarks);
 
-// sidebar 分類索引 / 聲韻調索引 links (a few KB, bundled); the open page's link is marked on every navigation
-const { categoryLinks, phonology } = browseNav(indexLabels);
+// sidebar 分類索引 / 聲韻調索引 / 疊字索引 links (a few KB, bundled); the open page's link is marked on every navigation
+const { categoryLinks, phonology, patternLinks } = browseNav(indexLabels);
 document.getElementById("category-index").append(categoryLinks);
 document.getElementById("phonology-index").append(phonology);
+document.getElementById("pattern-index").append(patternLinks);
 const indexLinks = document.querySelectorAll(".index-nav a");
 function markIndexLinks() {
   for (const link of indexLinks) {
@@ -135,7 +136,7 @@ function fullTextResults(query, limit) {
   return engine.entryResults(tiers, { limit, recencyRank: recency.rankOf });
 }
 
-// 分類索引 / 聲韻調索引 ids, fetched on the first index page
+// 分類索引 / 聲韻調索引 / 疊字索引 ids, fetched on the first index page
 let browsePromise = null;
 function loadBrowse() {
   browsePromise ??= fetchJson(BROWSE_PATH).catch((err) => {
@@ -259,7 +260,7 @@ async function showEntry(rawId) {
   }
 }
 
-// a 分類 page lists its entries as result rows, in the index's order (entryResults sorts by
+// a 分類 / 疊字 page lists its entries as result rows, in the index's order (entryResults sorts by
 // popularity; recency is left out so a page reads the same for everyone)
 function rowsFor(ids) {
   const byId = new Map(engine.entryResults(ids.map((id) => [id, TIER.EXACT]), { limit: ids.length })
@@ -273,8 +274,9 @@ async function showBrowse(browseRouteParams, { scrollsToTop = false } = {}) {
   const seq = ++navSeq;
   show(loadingView());
   try {
-    // only a 分類 page lists result rows, which need the search index
-    const [data] = await Promise.all([loadBrowse(), browseRouteParams.lui !== undefined && loadEngine()]);
+    // only 分類 and 疊字 pages list result rows, which need the search index
+    const listsRows = browseRouteParams.lui !== undefined || browseRouteParams.tiap !== undefined;
+    const [data] = await Promise.all([loadBrowse(), listsRows && loadEngine()]);
     if (seq !== navSeq) return;
     const page = browsePage(browseRouteParams, data, rowsFor);
     if (!page) return show(statusView("揣無這个索引"));

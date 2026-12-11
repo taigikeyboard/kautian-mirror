@@ -29,17 +29,18 @@ Live: <https://taigikeyboard.tw/kautian-mirror/>
   entry on the official site (new tab)
 - Shareable URLs: `?q=<query>` for a result list (`&mode=entry|taigi|mandarin|fulltext` for a search type), `?id=<entry id>` for an entry (same ids as the
   official site), `?lui=<official category id>` for a 分類索引 page and
-  `?siann=<聲母, ling = 零聲母>` / `?un=<韻母>` / `?tiau=<聲調>` for a 聲韻調索引 page
+  `?siann=<聲母, ling = 零聲母>` / `?un=<韻母>` / `?tiau=<聲調>` for a 聲韻調索引 page, `?tiap=<AA|ABB|…>` for a 疊字索引 page
   (built from the ODS; category tree and 聲母 / 韻母 / 聲調 order from `data/index-labels.json`, refreshed by
   `npm run build:index-labels`; the 韻母 and 第6調 that only 語音差異 readings use — ir, er, or … —
-  from `src/index-extras.js`; their 語音差異 syllables also list on the 聲母 and other 韻母 / 聲調 pages)
+  from `src/index-extras.js`; their 語音差異 syllables also list on the 聲母 and other 韻母 / 聲調 pages; 疊字 patterns from
+  `src/pattern-index.js`)
 - Left sidebar (collapsed by default; the top-left button docks it on wide screens, a drawer on phones;
   groups fold under their titles, as on taigikeyboard.tw/web/):
   外觀 (自動 / 淺色 / 暗色), 字型 (系統, 粉圓, 芫荽, 源樣明體, 源樣烏體 — the taigikeyboard roster,
   CJK-subset by `scripts/subset-fonts.sh`), ㄜ 對應 or switch (off: a typed Zhuyin ㄜ reads as ㄛ, or readings
   left out), 白話字 / 方音符號 switches, dropdown switches (釋義, 俗語,
   異用字, 例句, 又唸作／合音唸作 — the `?q=` results page always lists everything), 分類索引 (every
-  category under its 大類 label) and 聲韻調索引 (聲母 / 韻母 / 聲調) links, 其他資源 links
+  category under its 大類 label) and 聲韻調索引 (聲母 / 韻母 / 聲調) and 疊字索引 (repetition patterns) links, 其他資源 links
   (the project's apps, 簿仔紙, converter, 教典鬥搜揣, 台語群眾辭典 — new tab, following
   `taigikeyboard.tw/web/`) and the 收藏 list. Settings and 收藏 live in this browser's
   localStorage only

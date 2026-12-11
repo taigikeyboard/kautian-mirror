@@ -33,6 +33,7 @@ import { tidyTps } from "../extension/src/search/derive.js";
 import { normalizeLatin } from "../extension/src/search/normalize.js";
 import { DEFINITIONS_PATH, ENTRIES_DIR, EXAMPLES_PATH, BROWSE_PATH, audioPath, bucketOf, shardPath } from "../src/data-paths.js";
 import { DIALECT_RHYMES, DIALECT_TONES, isDialectSyllable } from "../src/index-extras.js";
+import { PATTERNS, patternOf } from "../src/pattern-index.js";
 
 const SUBSTITUTE_MARK = "【替】";
 const READING_MARK_RE = /^【([^】]+)】/;
@@ -372,8 +373,8 @@ function syllableRows(entries, { initials, rhymes, tones }) {
 }
 
 // dist/data/browse.json: { categories: [[parent, [[moeId, name, [entryId]]]]] (MOE's tree; ids in
-// 分類索引 order), syllables: [[reading (pá), initial ("" = 零聲母), rhyme, tone, [[hanzi, [entryId]]]]] }.
-// Ids only: the pages take hanzi / readings / gloss from the search index.
+// 分類索引 order), syllables: [[reading (pá), initial ("" = 零聲母), rhyme, tone, [[hanzi, [entryId]]]]],
+// patterns: [[pattern (ABB), [entryId]]] }. Ids only: the pages take hanzi / readings / gloss from the search index.
 export function browseData(entries, labels) {
   const byName = new Map();
   for (const entry of entries.values()) {
@@ -417,7 +418,23 @@ export function browseData(entries, labels) {
     const unused = list.filter((value) => !used.has(value));
     if (unused.length) throw new Error(`聲韻調索引: no syllable has ${unused.join(", ")}; ${fix}`);
   }
-  return { categories, syllables };
+  return { categories, syllables, patterns: patternRows(entries) };
+}
+
+// 疊字索引: [[pattern, [entryId]]] in src/pattern-index.js order, ids in 分類索引 order; 附錄
+// left out as in 分類索引
+function patternRows(entries) {
+  const byPattern = new Map(PATTERNS.map((pattern) => [pattern, []]));
+  for (const entry of entries.values()) {
+    if (entry.type === "附錄") continue;
+    byPattern.get(patternOf(entry.hanzi))?.push({ id: entry.id, type: entry.type, sortKey: sortKey(entry) });
+  }
+  return PATTERNS.map((pattern) => {
+    const items = byPattern.get(pattern);
+    // the sidebar links every pattern: none may lead nowhere
+    if (!items.length) throw new Error(`疊字索引: no headword has pattern ${pattern}; drop it from src/pattern-index.js`);
+    return [pattern, items.sort(byIndexOrder).map((item) => item.id)];
+  });
 }
 
 // published site root, same as og:url in src/index.html
