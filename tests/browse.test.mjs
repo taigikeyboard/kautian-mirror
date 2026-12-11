@@ -14,8 +14,9 @@ test("fullData_categories_matchTheOfficialTree", () => {
   // official /hunlui/1/: 有55筆
   assert.deepEqual(subCategories.find(([moeId]) => moeId === 1).slice(0, 2), [1, "天文"]);
   assert.equal(subCategories.find(([moeId]) => moeId === 1)[2].length, 55);
-  // official pages list 24,644 links; 4 entries (13701, 13916 ×2, 13943) have an empty ODS 分類
-  assert.equal(subCategories.reduce((sum, [, , ids]) => sum + ids.length, 0), 24640);
+  // official pages list 24,644 links; MOE ODS refresh of 2026-12-07 filled the last 4 empty 分類
+  // (13701 → 46, 13916 → 45 + 46, 13943 → 48)
+  assert.equal(subCategories.reduce((sum, [, , ids]) => sum + ids.length, 0), 24644);
 });
 
 test("fullData_category_listsMainEntriesBeforeSharedWords", () => {
