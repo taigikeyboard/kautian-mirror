@@ -12,6 +12,7 @@
     "build:index": "node extension/scripts/build-data.mjs",
     "build:audio": "node scripts/fetch-audio.mjs",
     "build:comparisons": "node scripts/fetch-comparisons.mjs",
+    "build:index-labels": "node scripts/fetch-index-labels.mjs",
     "build:entries": "node scripts/build-entries.mjs",
     "build:site": "node esbuild.config.mjs",
     "build:ext": "node extension/esbuild.config.mjs",

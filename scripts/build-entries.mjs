@@ -30,7 +30,8 @@ import { dirname, join } from "node:path";
 import { PUBLISHED_TYPES, UNLISTED_TYPE, readZipEntry, sheetRows } from "../extension/scripts/ods.mjs";
 import { convert } from "../vendor/taigi-converter/src/index.js";
 import { tidyTps } from "../extension/src/search/derive.js";
-import { DEFINITIONS_PATH, ENTRIES_DIR, EXAMPLES_PATH, audioPath, bucketOf, shardPath } from "../src/data-paths.js";
+import { normalizeLatin } from "../extension/src/search/normalize.js";
+import { DEFINITIONS_PATH, ENTRIES_DIR, EXAMPLES_PATH, BROWSE_PATH, audioPath, bucketOf, shardPath } from "../src/data-paths.js";
 
 const SUBSTITUTE_MARK = "【替】";
 const READING_MARK_RE = /^【([^】]+)】/;
@@ -307,6 +308,86 @@ export function definitionRows(entries) {
     .filter(([, definitions, words]) => definitions || words);
 }
 
+// 分類索引 page order: entry type group as on the official pages, then the first reading,
+// toneless and lowercased with separators folded, then id. (The official within-group order is
+// not reproducible from open data — lâm comes after lâm-á-tē there.)
+const INDEX_TYPE_ORDER = ["主詞目", "臺華共同詞", "單字不成詞者"];
+const sortKey = (entry) => (entry.tl[0] ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+  .replace(/^-+/, "").replace(/[\s-]+/g, "-");
+const byIndexOrder = (a, b) => INDEX_TYPE_ORDER.indexOf(a.type) - INDEX_TYPE_ORDER.indexOf(b.type) ||
+  (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0) || a.id - b.id;
+
+// one-syllable TL reading → numbered key, the search's own conversion (pá → pa2; an unmarked
+// checked syllable → tone 4)
+const syllableKey = (reading) => normalizeLatin(reading).tonedTlNumber;
+
+// 聲韻調索引 rows as on the official pages: every published entry spelled with one character and
+// read as one syllable (a light-tone -- dropped); each syllable → its characters in code point
+// order, each with its entry ids. Syllables follow MOE's 聲母 order, then 韻母 order, then tone.
+function syllableRows(entries, { initials, rhymes }) {
+  const longestFirst = ["", ...initials].sort((a, b) => b.length - a.length);
+  const rhymeSet = new Set(rhymes);
+  const split = (base) => {
+    const initial = longestFirst.find((i) => base.startsWith(i) && rhymeSet.has(base.slice(i.length)));
+    if (initial === undefined) throw new Error(`聲韻調索引: syllable "${base}" fits no MOE 聲母 + 韻母; rerun scripts/fetch-index-labels.mjs`);
+    return [initial, base.slice(initial.length)];
+  };
+  const syllables = new Map();
+  for (const entry of entries.values()) {
+    if ([...entry.hanzi].length !== 1) continue;
+    for (const raw of entry.tl) {
+      const reading = raw.replace(/^--/, "");
+      if (!reading || /[\s-]/.test(reading)) continue;
+      const key = syllableKey(reading);
+      if (!syllables.has(key)) syllables.set(key, { reading: reading.toLowerCase().normalize("NFC"), chars: new Map() });
+      const { chars } = syllables.get(key);
+      if (!chars.has(entry.hanzi)) chars.set(entry.hanzi, []);
+      chars.get(entry.hanzi).push(entry.id);
+    }
+  }
+  // 零聲母 last, as in MOE's 聲母 list
+  const order = (list, value) => (value === "" ? list.length : list.indexOf(value));
+  return [...syllables].map(([key, { reading, chars }]) => {
+    const [initial, rhyme] = split(key.slice(0, -1));
+    const sortedChars = [...chars].sort(([a], [b]) => a.codePointAt(0) - b.codePointAt(0));
+    return [reading, initial, rhyme, Number(key.at(-1)), sortedChars];
+  }).sort((a, b) => order(initials, a[1]) - order(initials, b[1]) || order(rhymes, a[2]) - order(rhymes, b[2]) || a[3] - b[3]);
+}
+
+// dist/data/browse.json: { categories: [[parent, [[moeId, name, [entryId]]]]] (MOE's tree; ids in
+// 分類索引 order), syllables: [[reading (pá), initial ("" = 零聲母), rhyme, tone, [[hanzi, [entryId]]]]] }.
+// Ids only: the pages take hanzi / readings / gloss from the search index.
+export function browseData(entries, labels) {
+  const byName = new Map();
+  for (const entry of entries.values()) {
+    if (!entry.category || entry.type === "附錄") continue;
+    const item = { id: entry.id, type: entry.type, sortKey: sortKey(entry) };
+    for (const name of entry.category.split(",")) {
+      if (!byName.has(name)) byName.set(name, []);
+      byName.get(name).push(item);
+    }
+  }
+  const categories = labels.categories.map(([parent, subs]) => [parent, subs.map(([moeId, name]) => {
+    if (!byName.has(name)) throw new Error(`分類索引: no entry carries 分類 "${name}"; rerun scripts/fetch-index-labels.mjs`);
+    return [moeId, name, byName.get(name).sort(byIndexOrder).map((item) => item.id)];
+  })]);
+  // a 分類 MOE added after the labels were fetched would otherwise drop out of the index unseen
+  const labelled = new Set(labels.categories.flatMap(([, subs]) => subs.map(([, name]) => name)));
+  const unlabelled = [...byName.keys()].filter((name) => !labelled.has(name));
+  if (unlabelled.length) throw new Error(`分類索引: 分類 ${unlabelled.join(", ")} not in data/index-labels.json; rerun scripts/fetch-index-labels.mjs`);
+  const syllables = syllableRows(entries, labels);
+  // the sidebar links every labelled 聲母 / 韻母 / 聲調 (src/browse.js browseNav): none may lead
+  // nowhere, and every syllable must be reachable (split() already throws on an unlabelled 聲母 / 韻母)
+  for (const [index, list] of [[1, labels.initials], [2, labels.rhymes], [3, labels.tones]]) {
+    const used = new Set(syllables.map((row) => row[index]));
+    const unused = list.filter((value) => !used.has(value));
+    if (unused.length) throw new Error(`聲韻調索引: no syllable has ${unused.join(", ")}; rerun scripts/fetch-index-labels.mjs`);
+  }
+  const unlabelledTone = syllables.find((row) => !labels.tones.includes(row[3]));
+  if (unlabelledTone) throw new Error(`聲韻調索引: syllable ${unlabelledTone[0]} has a tone MOE does not index; rerun scripts/fetch-index-labels.mjs`);
+  return { categories, syllables };
+}
+
 // published site root, same as og:url in src/index.html
 export const SITE_URL = "https://taigikeyboard.tw/kautian-mirror/";
 
@@ -336,6 +417,9 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const ODS_PATH = join(ROOT, "extension/kautian.ods");
 export const COMPARISON_LINKS_PATH = join(ROOT, "data/comparison-links.json");
 export const readComparisonLinks = () => JSON.parse(readFileSync(COMPARISON_LINKS_PATH, "utf8"));
+// MOE category tree + 聲母 / 韻母 order, scraped by scripts/fetch-index-labels.mjs
+export const INDEX_LABELS_PATH = join(ROOT, "data/index-labels.json");
+export const readIndexLabels = () => JSON.parse(readFileSync(INDEX_LABELS_PATH, "utf8"));
 // search index produced by extension/scripts/build-data.mjs (copied into dist/ by esbuild.config.mjs)
 export const SEARCH_INDEX_PATH = join(ROOT, "extension/data/kautian.min.json");
 
@@ -364,6 +448,7 @@ function main() {
   const examples = exampleRows(entries);
   writeFileSync(join(distDir, EXAMPLES_PATH), JSON.stringify(examples));
   writeFileSync(join(distDir, DEFINITIONS_PATH), JSON.stringify(definitionRows(entries)));
+  writeFileSync(join(distDir, BROWSE_PATH), JSON.stringify(browseData(entries, readIndexLabels())));
   const withoutSenses = [...entries.values()].filter((e) => !e.senses.length).length;
   const withAudio = [...entries.values()].filter((e) => e.audio).length;
   console.log([

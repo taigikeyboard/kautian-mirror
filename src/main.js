@@ -1,4 +1,4 @@
-// App entry: URL routing (?q= / ?id=), lazy data loading, search-as-you-type.
+// App entry: URL routing (?q= / ?id= / index pages), lazy data loading, search-as-you-type.
 import { TIER, createEngine } from "../extension/src/search/engine.js";
 import { CONFIG } from "../extension/src/content/config.js";
 import { createRecency } from "../extension/src/content/recency.js";
@@ -8,7 +8,9 @@ import { bookmarkRows, entryView, loadingView, resultsView, searchHref, statusVi
 import { createBookmarks } from "./bookmarks.js";
 import { createExampleSearch } from "./example-search.js";
 import { MATCH, createFullTextSearch } from "./fulltext-search.js";
-import { DEFINITIONS_PATH, EXAMPLES_PATH, INDEX_PATH, bucketOf, shardPath } from "./data-paths.js";
+import { DEFINITIONS_PATH, EXAMPLES_PATH, BROWSE_PATH, INDEX_PATH, bucketOf, shardPath } from "./data-paths.js";
+import { browseNav, browsePage, browseRoute } from "./browse.js";
+import indexLabels from "../data/index-labels.json" with { type: "json" };
 import { initSettings } from "./settings.js";
 import { initSidebar } from "./sidebar.js";
 import { allOnly, filterChoices } from "./reading-filter.js";
@@ -51,6 +53,18 @@ function renderBookmarks() {
   bookmarkNav.replaceChildren(...bookmarkRows(items, currentEntryId));
 }
 const bookmarks = createBookmarks(localArea, renderBookmarks);
+
+// sidebar 分類索引 / 聲韻調索引 links (a few KB, bundled); the open page's link is marked on every navigation
+const { categoryLinks, phonology } = browseNav(indexLabels);
+document.getElementById("category-index").append(categoryLinks);
+document.getElementById("phonology-index").append(phonology);
+const indexLinks = document.querySelectorAll(".index-nav a");
+function markIndexLinks() {
+  for (const link of indexLinks) {
+    if (link.getAttribute("href") === location.search) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+}
 
 const input = document.getElementById("q");
 const form = input.form;
@@ -119,6 +133,16 @@ const MATCH_TIER = { [MATCH.WORD]: TIER.EXACT, [MATCH.CLAUSE]: TIER.PREFIX, [MAT
 function fullTextResults(query, limit) {
   const tiers = new Map([...fullTextSearch.search(query)].map(([id, match]) => [id, MATCH_TIER[match]]));
   return engine.entryResults(tiers, { limit, recencyRank: recency.rankOf });
+}
+
+// 分類索引 / 聲韻調索引 ids, fetched on the first index page
+let browsePromise = null;
+function loadBrowse() {
+  browsePromise ??= fetchJson(BROWSE_PATH).catch((err) => {
+    browsePromise = null;
+    throw err;
+  });
+  return browsePromise;
 }
 
 const shardPromises = new Map();
@@ -235,17 +259,51 @@ async function showEntry(rawId) {
   }
 }
 
-function route() {
+// a 分類 page lists its entries as result rows, in the index's order (entryResults sorts by
+// popularity; recency is left out so a page reads the same for everyone)
+function rowsFor(ids) {
+  const byId = new Map(engine.entryResults(ids.map((id) => [id, TIER.EXACT]), { limit: ids.length })
+    .map((res) => [res.id, res]));
+  return ids.map((id) => byId.get(id)).filter(Boolean);
+}
+
+// a pushed navigation opens an index page at its top; Back / Forward keep the browser's restored
+// scroll, so a long 分類 list returns where the reader left it
+async function showBrowse(browseRouteParams, { scrollsToTop = false } = {}) {
+  const seq = ++navSeq;
+  show(loadingView());
+  try {
+    // only a 分類 page lists result rows, which need the search index
+    const [data] = await Promise.all([loadBrowse(), browseRouteParams.lui !== undefined && loadEngine()]);
+    if (seq !== navSeq) return;
+    const page = browsePage(browseRouteParams, data, rowsFor);
+    if (!page) return show(statusView("揣無這个索引"));
+    show(page.node, { title: `${page.title}｜${SITE_TITLE}` });
+    if (scrollsToTop) window.scrollTo(0, 0);
+  } catch (err) {
+    if (seq !== navSeq) return;
+    console.warn("browse.load.failed", err.message);
+    show(statusView("索引資料載入失敗", () => showBrowse(browseRouteParams)));
+  }
+}
+
+function route({ isPush = false } = {}) {
   suggest.hide();
   isPreviewingSettings = false;
   const params = new URLSearchParams(location.search);
   currentEntryId = params.has("id") ? Number(params.get("id")) : null;
   renderBookmarks();
+  markIndexLinks();
   if (params.has("id")) return showEntry(params.get("id"));
   const query = params.get("q")?.trim();
   if (query) {
     setSearchMode(pageMode());
     return showResults(query, searchMode);
+  }
+  const browse = browseRoute(params);
+  if (browse) {
+    input.value = "";
+    return showBrowse(browse, { scrollsToTop: isPush });
   }
   navSeq++;
   input.value = "";
@@ -254,7 +312,7 @@ function route() {
 
 function navigate(href) {
   history.pushState(null, "", href);
-  route();
+  route({ isPush: true });
 }
 
 // --- search-as-you-type ---
@@ -399,7 +457,7 @@ document.addEventListener("keydown", (ev) => {
   input.select();
 });
 
-// in-app links (?id= / ?q= / ./) navigate without a page load
+// in-app links (?id= / ?q= / index pages / ./) navigate without a page load
 document.addEventListener("click", (ev) => {
   const link = ev.target.closest("a[href]");
   if (!link || ev.defaultPrevented || ev.button !== 0) return;
@@ -427,7 +485,7 @@ document.addEventListener("pointerdown", (ev) => {
 });
 input.addEventListener("keydown", () => (isPreviewingSettings = false));
 initSidebar(document.querySelector(".sidebar-toggle"), document.getElementById("sidebar"), localArea);
-window.addEventListener("popstate", route);
+window.addEventListener("popstate", () => route());
 route();
 // warm the search index while the home page sits idle, so the first keystroke is instant
 if (!location.search) {

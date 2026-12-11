@@ -1,3 +1,53 @@
+# 分類索引 + 聲韻調索引 (sidebar)
+
+Status: implemented on branch feat/sidebar-indexes 2026-12-11 (pre-impl review: revise → applied).
+Follow-up 2026-12-11 (user): 分類索引 and 聲韻調索引 are two sidebar sections that open straight to the
+index; categories one flat list, no parent groups → then (user, same day) 大類 shown as plain labels above their 分類, not foldable. Overview pages ?index= and crumbs removed; sidebar links
+built from bundled data/index-labels.json (now with tones); open page's link marked aria-current. User: add MOE's 分類索引 (sutian /hunlui/) and 聲韻調索引
+(/siannuntiau/) to the LEFT sidebar (2026-12-11, 「左邊」). 附錄 index not asked → out of this round.
+
+## Data audit (grounded, scratch scripts, 2026-12-11)
+
+- 詞目 col 5 `分類` (`scripts/build-entries.mjs:110` → entry.category), comma-separated multi-values.
+  103 MOE sub-category names all occur, unique; crawl of all 103 MOE pages (24,644 links) vs ODS:
+  membership identical except 4 links (13701, 13916 ×2, 13943 have MOE category, ODS column empty).
+- 23 parent names + MOE ids (1–102, 207) not in open data → scraped once into `data/index-labels.json`.
+- 聲韻調: syllable list = published entries, hanzi 1 code point (【替】 stripped), reading split on `/`,
+  leading `--` stripped, no hyphen/space; key = TL + tone digit (unmarked checked → 4, else 1).
+  Matches MOE crawl of all 7 `/tsong/tiau/N/` pages exactly: 2,237 syllables, 6,358 chars, 0 diff.
+  Chars within a syllable: code point order (= MOE). Initial/rhyme split: longest MOE initial whose
+  remainder is a MOE rhyme → 0 unsplittable / 0 ambiguous. Initial (18) + rhyme (81 linked) order from MOE.
+- MOE category-page order NOT reproducible (type group then mostly TL alpha, exceptions e.g. lâm after
+  lâm-á-tē). This site: type group (主詞目, 臺華共同詞, 單字不成詞者) → toneless TL, separators folded → id.
+
+## Changes
+
+1. `scripts/fetch-index-labels.mjs` (new, rerunnable like fetch-comparisons): MOE /hunlui/ +
+   /siannuntiau/ → `data/index-labels.json` { categories: [[parent, [[moeId, name]]]], initials, rhymes, tones }.
+2. `scripts/build-entries.mjs`: `browseData(entries, labels)` → `dist/data/browse.json`
+   { categories: [[parent, [[moeId, name, [entryId…]]]]], syllables: [[reading (pá),
+   initial, rhyme, tone, [[hanzi, [entryId…]]]]] } in display order (283 KB, 113 KB gzip). 附錄 entries
+   excluded from categories (their 分類 is the appendix listing), kept in syllables (MOE lists them).
+   `src/data-paths.js` BROWSE_PATH.
+3. `src/browse.js` (new): sidebar links via `browseNav(labels)` (flat 分類 list; 聲母 / 韻母 / 聲調), views for `?lui=<moeId>` (entry rows
+   via `engine.entryResults`, reordered to index order, `resultRow`), `?siann=<initial>` / `?un=<rhyme>` / `?tiau=<n>` (syllables grouped, each char → `?id=`
+   when one entry, else `?q=巴=pa` 字=音 search with the toned reading, 262 such pairs). Unknown route → 揣無這个索引.
+   零聲母 URL value `ling` (as MOE). Pages noindex like search results (show() default).
+4. `src/main.js` route(): new params, after ?id= / ?q=; lazy `loadBrowse()` memo like loadExampleSearch.
+5. `src/index.html`: sidebar `<details class="sidebar-section"><summary>索引</summary>` with two links,
+   above 其他資源 (links are in-app `?` hrefs → existing click handler + drawer close).
+6. `src/styles.css`: link grid + group headings, reuse `.row` lists.
+7. Tests: `tests/browse.test.mjs` on full data: category counts (天文 55), syllable totals 2,237 / 6,358,
+   pa1 = 吧 巴 疤 笆 羓 芭 𢼌, split of ng5 / nga / sng.
+
+## Best practices alignment
+
+- planning.md grounded-in-code: build-time derivation in the existing entry build; one lazy JSON like
+  examples.json / definitions.json; rows reuse engine `entryResults` + render `resultRow`.
+- code-review-rules §2: no second copy of hanzi/tl/gloss — index file holds ids only.
+- Deliberately not adopted: runtime scraping of MOE; MOE's intermediate 聲母×韻母 page level (`?siann=p`
+  lists all p syllables grouped by rhyme, = MOE 「所有的聲母p」); 附錄 categories; sitemap entries.
+
 # Independent dictionary updates
 
 Status: implemented and verified locally; user explicitly authorized push on 2026-10-27.

@@ -103,7 +103,7 @@ export function bookmarkRows(items, currentId) {
   });
 }
 
-function rowList(rows) {
+export function rowList(rows) {
   const list = el("ul", "results");
   for (const row of rows) {
     const item = el("li");
