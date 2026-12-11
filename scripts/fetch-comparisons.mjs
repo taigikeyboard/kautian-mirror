@@ -18,7 +18,7 @@ const CACHE_PATH = join(ROOT, ".cache/comparison-pages.json");
 const decode = (s) => s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(n))
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;/g, "'")
   .replace(/&amp;/g, "&");
-const text = (s) => decode(s.replace(/<[^>]+>/g, "")).trim();
+export const text = (s) => decode(s.replace(/<[^>]+>/g, "")).trim();
 
 // entry page HTML → [{ mandarin, rows: [[accent, hanzi, tl]] }] in page order
 export function parseComparisons(html) {
