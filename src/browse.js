@@ -27,10 +27,13 @@ function linkList(className, links) {
   return list;
 }
 
-// sidebar contents: every 分類 as one flat list (no parent groups), and the 聲母 / 韻母 / 聲調
+// sidebar contents: the 分類 under their 大類 labels (not foldable), and the 聲母 / 韻母 / 聲調
 export function browseNav({ categories, initials, rhymes, tones }) {
-  const categoryLinks = linkList("index-links",
-    categories.flatMap(([, subs]) => subs).map(([moeId, name]) => [name, `?lui=${moeId}`]));
+  const categoryLinks = document.createDocumentFragment();
+  for (const [parent, subs] of categories) {
+    categoryLinks.append(el("div", "index-nav-label", parent),
+      linkList("index-links", subs.map(([moeId, name]) => [name, `?lui=${moeId}`])));
+  }
   const phonology = document.createDocumentFragment();
   phonology.append(
     el("div", "index-nav-label", "聲母"),

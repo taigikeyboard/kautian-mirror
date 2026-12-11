@@ -2,7 +2,7 @@
 
 Status: implemented on branch feat/sidebar-indexes 2026-12-11 (pre-impl review: revise → applied).
 Follow-up 2026-12-11 (user): 分類索引 and 聲韻調索引 are two sidebar sections that open straight to the
-index; categories one flat list, no parent groups. Overview pages ?index= and crumbs removed; sidebar links
+index; categories one flat list, no parent groups → then (user, same day) 大類 shown as plain labels above their 分類, not foldable. Overview pages ?index= and crumbs removed; sidebar links
 built from bundled data/index-labels.json (now with tones); open page's link marked aria-current. User: add MOE's 分類索引 (sutian /hunlui/) and 聲韻調索引
 (/siannuntiau/) to the LEFT sidebar (2026-12-11, 「左邊」). 附錄 index not asked → out of this round.
 

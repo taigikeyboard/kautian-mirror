@@ -38,7 +38,7 @@ Live: <https://taigikeyboard.tw/kautian-mirror/>
   CJK-subset by `scripts/subset-fonts.sh`), ㄜ 對應 or switch (off: a typed Zhuyin ㄜ reads as ㄛ, or readings
   left out), 白話字 / 方音符號 switches, dropdown switches (釋義, 俗語,
   異用字, 例句, 又唸作／合音唸作 — the `?q=` results page always lists everything), 分類索引 (every
-  category, one flat list) and 聲韻調索引 (聲母 / 韻母 / 聲調) links, 其他資源 links
+  category under its 大類 label) and 聲韻調索引 (聲母 / 韻母 / 聲調) links, 其他資源 links
   (the project's apps, 簿仔紙, converter, 教典鬥搜揣, 台語群眾辭典 — new tab, following
   `taigikeyboard.tw/web/`) and the 收藏 list. Settings and 收藏 live in this browser's
   localStorage only
