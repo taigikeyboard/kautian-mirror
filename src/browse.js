@@ -51,8 +51,7 @@ function categoryPage(categories, moeId, rowsFor) {
   if (!sub) return null;
   const [, name, ids] = sub;
   const frag = document.createDocumentFragment();
-  frag.append(el("h2", "index-title", name), el("p", "index-count", `${ids.length} 筆`),
-    rowList(rowsFor(ids).map(resultRow)));
+  frag.append(el("h2", "index-title", name), rowList(rowsFor(ids).map(resultRow)));
   return { node: frag, title: name };
 }
 
