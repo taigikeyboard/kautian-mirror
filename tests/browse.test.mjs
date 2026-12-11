@@ -1,11 +1,13 @@
-// 分類索引 / 聲韻調索引 data (build-entries browseData) on the full ODS, against counts read off
+// 分類索引 / 聲韻調索引 / 疊字索引 data (build-entries browseData) on the full ODS, against counts read off
 // the official index pages (crawl of sutian.moe.edu.tw on 2026-12-11).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { browseData, buildEntries, readComparisonLinks, readIndexLabels, readSheets, ODS_PATH } from "../scripts/build-entries.mjs";
 import { isDialectSyllable } from "../src/index-extras.js";
+import { PATTERNS, patternOf } from "../src/pattern-index.js";
 
-const data = browseData(buildEntries(readSheets(ODS_PATH), readComparisonLinks()), readIndexLabels());
+const entries = buildEntries(readSheets(ODS_PATH), readComparisonLinks());
+const data = browseData(entries, readIndexLabels());
 const subCategories = data.categories.flatMap(([, subs]) => subs);
 const syllable = (reading) => data.syllables.find((row) => row[0] === reading);
 
@@ -63,4 +65,28 @@ test("fullData_dialectSyllables_addTheRhymesAndToneMoeDoesNotIndex", () => {
   const dialect = data.syllables.filter((row) => isDialectSyllable(row[2], row[3]));
   assert.ok(dialect.length > 0);
   assert.equal(data.syllables.length - dialect.length, 2237);
+});
+
+test("patternOf_namesTheRepetitionShape", () => {
+  assert.equal(patternOf("白鑠鑠"), "ABB");
+  assert.equal(patternOf("有頭有尾"), "ABAC");
+  assert.equal(patternOf("無閒𩑾𩑾"), "ABCC"); // a supplementary-plane character counts as one
+  assert.equal(patternOf("白色"), null); // no repeat
+  assert.equal(patternOf("A仔A"), null); // not all Han
+});
+
+test("fullData_patterns_listEveryHeadwordOfEachShape", () => {
+  assert.deepEqual(data.patterns.map(([pattern]) => pattern), PATTERNS);
+  // every non-附錄 headword of each shape is listed
+  for (const [pattern, ids] of data.patterns) {
+    const expected = [...entries.values()].filter((entry) => entry.type !== "附錄" && patternOf(entry.hanzi) === pattern);
+    assert.equal(ids.length, expected.length, pattern);
+  }
+  for (const [pattern, ids] of data.patterns) {
+    assert.ok(ids.length > 0, pattern);
+    assert.ok(ids.every((id) => patternOf(entries.get(id).hanzi) === pattern && entries.get(id).type !== "附錄"), pattern);
+  }
+  // 了了 is two entries (liáu-liáu, --liáu-liáu); both list under AA
+  const aa = data.patterns.find(([pattern]) => pattern === "AA")[1];
+  assert.equal(aa.filter((id) => entries.get(id).hanzi === "了了").length, 2);
 });
