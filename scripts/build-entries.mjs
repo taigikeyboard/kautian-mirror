@@ -32,6 +32,7 @@ import { convert } from "../vendor/taigi-converter/src/index.js";
 import { tidyTps } from "../extension/src/search/derive.js";
 import { normalizeLatin } from "../extension/src/search/normalize.js";
 import { DEFINITIONS_PATH, ENTRIES_DIR, EXAMPLES_PATH, BROWSE_PATH, audioPath, bucketOf, shardPath } from "../src/data-paths.js";
+import { DIALECT_RHYMES, DIALECT_TONES, isDialectSyllable } from "../src/index-extras.js";
 
 const SUBSTITUTE_MARK = "【替】";
 const READING_MARK_RE = /^【([^】]+)】/;
@@ -324,34 +325,50 @@ const syllableKey = (reading) => normalizeLatin(reading).tonedTlNumber;
 // 聲韻調索引 rows as on the official pages: every published entry spelled with one character and
 // read as one syllable (a light-tone -- dropped); each syllable → its characters in code point
 // order, each with its entry ids. Syllables follow MOE's 聲母 order, then 韻母 order, then tone.
-function syllableRows(entries, { initials, rhymes }) {
+// Added beyond MOE: 語音差異 readings of such entries with a 韻母 or 聲調 of src/index-extras.js.
+function syllableRows(entries, { initials, rhymes, tones }) {
+  const allRhymes = [...rhymes, ...DIALECT_RHYMES];
   const longestFirst = ["", ...initials].sort((a, b) => b.length - a.length);
-  const rhymeSet = new Set(rhymes);
-  const split = (base) => {
-    const initial = longestFirst.find((i) => base.startsWith(i) && rhymeSet.has(base.slice(i.length)));
-    if (initial === undefined) throw new Error(`聲韻調索引: syllable "${base}" fits no MOE 聲母 + 韻母; rerun scripts/fetch-index-labels.mjs`);
-    return [initial, base.slice(initial.length)];
+  // headword syllables split on MOE's 韻母 and 聲調 only (so an extra stays 語音差異-only),
+  // 語音差異 ones on MOE's plus the extras
+  const splitter = (rhymeList, toneList, fix) => (key) => {
+    const base = key.slice(0, -1);
+    const tone = Number(key.at(-1));
+    const initial = longestFirst.find((i) => base.startsWith(i) && rhymeList.includes(base.slice(i.length)));
+    if (initial === undefined || !toneList.includes(tone)) {
+      throw new Error(`聲韻調索引: syllable "${key}" fits no indexed 聲母 + 韻母 + 聲調; ${fix}`);
+    }
+    return [initial, base.slice(initial.length), tone];
   };
+  const splitHeadword = splitter(rhymes, tones, "rerun scripts/fetch-index-labels.mjs");
+  const splitDialect = splitter(allRhymes, [...tones, ...DIALECT_TONES], "add its 語音差異-only 韻母 / 聲調 to src/index-extras.js");
   const syllables = new Map();
-  for (const entry of entries.values()) {
-    if ([...entry.hanzi].length !== 1) continue;
-    for (const raw of entry.tl) {
+  // one-syllable readings only: a light-tone -- dropped, multi-syllable readings skipped
+  const addReadings = (entry, rawReadings, split, keeps = () => true) => {
+    for (const raw of rawReadings) {
       const reading = raw.replace(/^--/, "");
       if (!reading || /[\s-]/.test(reading)) continue;
       const key = syllableKey(reading);
-      if (!syllables.has(key)) syllables.set(key, { reading: reading.toLowerCase().normalize("NFC"), chars: new Map() });
+      const parts = syllables.get(key)?.parts ?? split(key);
+      if (!keeps(parts)) continue;
+      if (!syllables.has(key)) syllables.set(key, { reading: reading.toLowerCase().normalize("NFC"), parts, chars: new Map() });
       const { chars } = syllables.get(key);
       if (!chars.has(entry.hanzi)) chars.set(entry.hanzi, []);
-      chars.get(entry.hanzi).push(entry.id);
+      // several 腔口 share one 語音差異 reading (火 hér); an id counts once per syllable
+      if (!chars.get(entry.hanzi).includes(entry.id)) chars.get(entry.hanzi).push(entry.id);
     }
+  };
+  const singleChar = [...entries.values()].filter((entry) => [...entry.hanzi].length === 1);
+  for (const entry of singleChar) addReadings(entry, entry.tl, splitHeadword);
+  for (const entry of singleChar) {
+    const readings = entry.dialectReadings.flatMap(([, rows]) => rows.map(([tl]) => tl));
+    addReadings(entry, readings, splitDialect, ([, rhyme, tone]) => isDialectSyllable(rhyme, tone));
   }
   // 零聲母 last, as in MOE's 聲母 list
   const order = (list, value) => (value === "" ? list.length : list.indexOf(value));
-  return [...syllables].map(([key, { reading, chars }]) => {
-    const [initial, rhyme] = split(key.slice(0, -1));
-    const sortedChars = [...chars].sort(([a], [b]) => a.codePointAt(0) - b.codePointAt(0));
-    return [reading, initial, rhyme, Number(key.at(-1)), sortedChars];
-  }).sort((a, b) => order(initials, a[1]) - order(initials, b[1]) || order(rhymes, a[2]) - order(rhymes, b[2]) || a[3] - b[3]);
+  return [...syllables.values()].map(({ reading, parts, chars }) =>
+    [reading, ...parts, [...chars].sort(([a], [b]) => a.codePointAt(0) - b.codePointAt(0))])
+    .sort((a, b) => order(initials, a[1]) - order(initials, b[1]) || order(allRhymes, a[2]) - order(allRhymes, b[2]) || a[3] - b[3]);
 }
 
 // dist/data/browse.json: { categories: [[parent, [[moeId, name, [entryId]]]]] (MOE's tree; ids in
@@ -375,16 +392,31 @@ export function browseData(entries, labels) {
   const labelled = new Set(labels.categories.flatMap(([, subs]) => subs.map(([, name]) => name)));
   const unlabelled = [...byName.keys()].filter((name) => !labelled.has(name));
   if (unlabelled.length) throw new Error(`分類索引: 分類 ${unlabelled.join(", ")} not in data/index-labels.json; rerun scripts/fetch-index-labels.mjs`);
+  // an extra MOE starts indexing would show twice in the sidebar and be labelled 語音差異
+  const overlap = [...labels.rhymes.filter((rhyme) => DIALECT_RHYMES.includes(rhyme)),
+    ...labels.tones.filter((tone) => DIALECT_TONES.includes(tone))];
+  if (overlap.length) throw new Error(`聲韻調索引: MOE now indexes ${overlap.join(", ")}; drop it from src/index-extras.js`);
   const syllables = syllableRows(entries, labels);
-  // the sidebar links every labelled 聲母 / 韻母 / 聲調 (src/browse.js browseNav): none may lead
-  // nowhere, and every syllable must be reachable (split() already throws on an unlabelled 聲母 / 韻母)
-  for (const [index, list] of [[1, labels.initials], [2, labels.rhymes], [3, labels.tones]]) {
-    const used = new Set(syllables.map((row) => row[index]));
+  const isDialectRow = (row) => isDialectSyllable(row[2], row[3]);
+  const headwordRows = syllables.filter((row) => !isDialectRow(row));
+  const dialectRows = syllables.filter(isDialectRow);
+  // the sidebar links every 聲母 / 韻母 / 聲調 (src/browse.js browseNav): none may lead nowhere —
+  // MOE's through headword syllables (so a stale MOE list still shows), the extras through
+  // 語音差異 syllables. Every syllable is reachable: the splitters throw on anything unlisted.
+  const refetch = "rerun scripts/fetch-index-labels.mjs";
+  const dropExtra = "drop it from src/index-extras.js";
+  const checks = [
+    [headwordRows, 1, labels.initials, refetch],
+    [headwordRows, 2, labels.rhymes, refetch],
+    [headwordRows, 3, labels.tones, refetch],
+    [dialectRows, 2, DIALECT_RHYMES, dropExtra],
+    [dialectRows, 3, DIALECT_TONES, dropExtra],
+  ];
+  for (const [rows, index, list, fix] of checks) {
+    const used = new Set(rows.map((row) => row[index]));
     const unused = list.filter((value) => !used.has(value));
-    if (unused.length) throw new Error(`聲韻調索引: no syllable has ${unused.join(", ")}; rerun scripts/fetch-index-labels.mjs`);
+    if (unused.length) throw new Error(`聲韻調索引: no syllable has ${unused.join(", ")}; ${fix}`);
   }
-  const unlabelledTone = syllables.find((row) => !labels.tones.includes(row[3]));
-  if (unlabelledTone) throw new Error(`聲韻調索引: syllable ${unlabelledTone[0]} has a tone MOE does not index; rerun scripts/fetch-index-labels.mjs`);
   return { categories, syllables };
 }
 

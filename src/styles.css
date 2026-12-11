@@ -429,6 +429,7 @@ h1 {
 
 /* 分類索引 / 聲韻調索引 pages (src/browse.js) */
 .index-title { margin: 0 0 1rem; font-size: 1.375rem; font-weight: 600; }
+.index-note { margin: -0.5rem 0 1rem; color: var(--secondary); font-size: 0.875rem; }
 .index-group { margin: 1.25rem 0 0.5rem; color: var(--secondary); font-size: 0.875rem; font-weight: 600; }
 .index-links, .syllable-chars { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
 /* sidebar 分類索引 / 聲韻調索引 links; the open page's link is marked like a 收藏 row */
