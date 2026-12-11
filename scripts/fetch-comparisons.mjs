@@ -18,7 +18,16 @@ const CACHE_PATH = join(ROOT, ".cache/comparison-pages.json");
 const decode = (s) => s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(n))
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;/g, "'")
   .replace(/&amp;/g, "&");
-export const text = (s) => decode(s.replace(/<[^>]+>/g, "")).trim();
+// tags stripped until none is left, so a split one ("<scr<b>ipt>") cannot survive a single pass
+function stripTags(html) {
+  let previous;
+  do {
+    previous = html;
+    html = html.replace(/<[^>]+>/g, "");
+  } while (html !== previous);
+  return html;
+}
+export const text = (s) => decode(stripTags(s)).trim();
 
 // entry page HTML → [{ mandarin, rows: [[accent, hanzi, tl]] }] in page order
 export function parseComparisons(html) {
