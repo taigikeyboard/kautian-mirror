@@ -371,6 +371,10 @@ export function browseData(entries, labels) {
     if (!byName.has(name)) throw new Error(`分類索引: no entry carries 分類 "${name}"; rerun scripts/fetch-index-labels.mjs`);
     return [moeId, name, byName.get(name).sort(byIndexOrder).map((item) => item.id)];
   })]);
+  // a 分類 MOE added after the labels were fetched would otherwise drop out of the index unseen
+  const labelled = new Set(labels.categories.flatMap(([, subs]) => subs.map(([, name]) => name)));
+  const unlabelled = [...byName.keys()].filter((name) => !labelled.has(name));
+  if (unlabelled.length) throw new Error(`分類索引: 分類 ${unlabelled.join(", ")} not in data/index-labels.json; rerun scripts/fetch-index-labels.mjs`);
   const syllables = syllableRows(entries, labels);
   // the sidebar links every labelled 聲母 / 韻母 / 聲調 (src/browse.js browseNav): none may lead
   // nowhere, and every syllable must be reachable (split() already throws on an unlabelled 聲母 / 韻母)
