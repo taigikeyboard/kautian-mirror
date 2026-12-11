@@ -43,6 +43,5 @@ test("fullData_syllables_splitIntoOfficialInitialAndRhyme", () => {
   assert.deepEqual(syllable("ngá").slice(1, 4), ["ng", "a", 2]);
   // a light-tone reading (--ah) lists without its -- and as tone 4, as on the official page
   assert.ok(syllable("ah")[4].some(([hanzi]) => hanzi === "啊"));
-  assert.equal(data.initials.at(-1), "");
   assert.equal(data.syllables[0][1], "p");
 });

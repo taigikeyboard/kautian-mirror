@@ -9,7 +9,8 @@ import { createBookmarks } from "./bookmarks.js";
 import { createExampleSearch } from "./example-search.js";
 import { MATCH, createFullTextSearch } from "./fulltext-search.js";
 import { DEFINITIONS_PATH, EXAMPLES_PATH, BROWSE_PATH, INDEX_PATH, bucketOf, shardPath } from "./data-paths.js";
-import { browsePage, browseRoute } from "./browse.js";
+import { browseNav, browsePage, browseRoute } from "./browse.js";
+import indexLabels from "../data/index-labels.json" with { type: "json" };
 import { initSettings } from "./settings.js";
 import { initSidebar } from "./sidebar.js";
 import { allOnly, filterChoices } from "./reading-filter.js";
@@ -52,6 +53,18 @@ function renderBookmarks() {
   bookmarkNav.replaceChildren(...bookmarkRows(items, currentEntryId));
 }
 const bookmarks = createBookmarks(localArea, renderBookmarks);
+
+// sidebar 分類索引 / 聲韻調索引 links (a few KB, bundled); the open page's link is marked on every navigation
+const { categoryLinks, phonology } = browseNav(indexLabels);
+document.getElementById("category-index").append(categoryLinks);
+document.getElementById("phonology-index").append(phonology);
+const indexLinks = document.querySelectorAll(".index-nav a");
+function markIndexLinks() {
+  for (const link of indexLinks) {
+    if (link.getAttribute("href") === location.search) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+}
 
 const input = document.getElementById("q");
 const form = input.form;
@@ -280,6 +293,7 @@ function route({ isPush = false } = {}) {
   const params = new URLSearchParams(location.search);
   currentEntryId = params.has("id") ? Number(params.get("id")) : null;
   renderBookmarks();
+  markIndexLinks();
   if (params.has("id")) return showEntry(params.get("id"));
   const query = params.get("q")?.trim();
   if (query) {

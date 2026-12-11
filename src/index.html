@@ -112,13 +112,15 @@
       </label>
       </details>
     </form>
-    <!-- MOE's 分類索引 / 聲韻調索引, rendered in the main column (src/browse.js) -->
+    <!-- MOE's 分類索引 / 聲韻調索引: the links, filled by main.js from data/index-labels.json
+         (src/browse.js browseNav); the pages they open show in the main column -->
     <details class="sidebar-section">
-    <summary id="indexes-heading">索引</summary>
-    <nav class="site-links" aria-labelledby="indexes-heading">
-      <a href="?index=hunlui">分類索引</a>
-      <a href="?index=siannuntiau">聲韻調索引</a>
-    </nav>
+    <summary id="category-index-heading">分類索引</summary>
+    <nav id="category-index" class="index-nav" aria-labelledby="category-index-heading"></nav>
+    </details>
+    <details class="sidebar-section">
+    <summary id="phonology-index-heading">聲韻調索引</summary>
+    <nav id="phonology-index" class="index-nav" aria-labelledby="phonology-index-heading"></nav>
     </details>
     <!-- every other app and site of the project, this one left out: the same list, names (i18n
          web.json hanji), order and new-tab links as 其他資源 on taigikeyboard.tw/web/, which leaves

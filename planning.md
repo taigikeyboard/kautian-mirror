@@ -1,6 +1,9 @@
 # 分類索引 + 聲韻調索引 (sidebar)
 
-Status: implemented on branch feat/sidebar-indexes 2026-12-11 (pre-impl review: revise → applied). User: add MOE's 分類索引 (sutian /hunlui/) and 聲韻調索引
+Status: implemented on branch feat/sidebar-indexes 2026-12-11 (pre-impl review: revise → applied).
+Follow-up 2026-12-11 (user): 分類索引 and 聲韻調索引 are two sidebar sections that open straight to the
+index; categories one flat list, no parent groups. Overview pages ?index= and crumbs removed; sidebar links
+built from bundled data/index-labels.json (now with tones); open page's link marked aria-current. User: add MOE's 分類索引 (sutian /hunlui/) and 聲韻調索引
 (/siannuntiau/) to the LEFT sidebar (2026-12-11, 「左邊」). 附錄 index not asked → out of this round.
 
 ## Data audit (grounded, scratch scripts, 2026-12-11)
@@ -20,15 +23,14 @@ Status: implemented on branch feat/sidebar-indexes 2026-12-11 (pre-impl review: 
 ## Changes
 
 1. `scripts/fetch-index-labels.mjs` (new, rerunnable like fetch-comparisons): MOE /hunlui/ +
-   /siannuntiau/ → `data/index-labels.json` { categories: [[parent, [[moeId, name]]]], initials, rhymes }.
+   /siannuntiau/ → `data/index-labels.json` { categories: [[parent, [[moeId, name]]]], initials, rhymes, tones }.
 2. `scripts/build-entries.mjs`: `browseData(entries, labels)` → `dist/data/browse.json`
-   { categories: [[parent, [[moeId, name, [entryId…]]]]], initials, rhymes, syllables: [[reading (pá),
+   { categories: [[parent, [[moeId, name, [entryId…]]]]], syllables: [[reading (pá),
    initial, rhyme, tone, [[hanzi, [entryId…]]]]] } in display order (283 KB, 113 KB gzip). 附錄 entries
    excluded from categories (their 分類 is the appendix listing), kept in syllables (MOE lists them).
    `src/data-paths.js` BROWSE_PATH.
-3. `src/browse.js` (new): views for `?index=hunlui` (23 groups → links), `?lui=<moeId>` (entry rows
-   via `engine.entryResults`, reordered to index order, `resultRow`), `?index=siannuntiau` (聲母 / 韻母 /
-   聲調 link grids), `?siann=<initial>` / `?un=<rhyme>` / `?tiau=<n>` (syllables grouped, each char → `?id=`
+3. `src/browse.js` (new): sidebar links via `browseNav(labels)` (flat 分類 list; 聲母 / 韻母 / 聲調), views for `?lui=<moeId>` (entry rows
+   via `engine.entryResults`, reordered to index order, `resultRow`), `?siann=<initial>` / `?un=<rhyme>` / `?tiau=<n>` (syllables grouped, each char → `?id=`
    when one entry, else `?q=巴=pa` 字=音 search with the toned reading, 262 such pairs). Unknown route → 揣無這个索引.
    零聲母 URL value `ling` (as MOE). Pages noindex like search results (show() default).
 4. `src/main.js` route(): new params, after ?id= / ?q=; lazy `loadBrowse()` memo like loadExampleSearch.

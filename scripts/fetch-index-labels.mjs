@@ -1,6 +1,6 @@
 // 分類索引 / 聲韻調索引 labels the open data lacks: the 23 parent category names with MOE's
 // sub-category ids (the ODS 分類 column holds only sub-category names), and MOE's order of the
-// 18 聲母 and the 韻母. Read off the two official index pages once and commit
+// 18 聲母, the 韻母 and the 聲調 (the sidebar lists them as the 聲韻調索引). Read off the two official index pages once and commit
 // data/index-labels.json; rerun if MOE changes either index (build-entries fails loudly on a
 // 分類 name or a syllable the labels do not cover).
 // The official cert has expired before; if fetch fails on TLS, rerun with
@@ -41,17 +41,19 @@ const phonology = await page("/siannuntiau/");
 // 零聲母 links as "ling"; the site keeps it as the empty initial
 const initials = codes(phonology, "siann").filter((code) => code !== "ling");
 const rhymes = codes(phonology, "un");
-if (categories.length !== 23 || initials.length !== 17 || !rhymes.length) {
+const tones = codes(phonology, "tiau").map(Number);
+if (categories.length !== 23 || initials.length !== 17 || !rhymes.length || !tones.length) {
   throw new Error(`unexpected index shape: ${categories.length} categories, ${initials.length} initials, ` +
-    `${rhymes.length} rhymes; check the official pages and update this script`);
+    `${rhymes.length} rhymes, ${tones.length} tones; check the official pages and update this script`);
 }
 // one category group per line, so a MOE change shows up as a readable diff
 writeFileSync(INDEX_LABELS_PATH, [
   '{"categories": [',
   categories.map((group) => JSON.stringify(group)).join(",\n"),
   `], "initials": ${JSON.stringify(initials)},`,
-  `"rhymes": ${JSON.stringify(rhymes)}}`,
+  `"rhymes": ${JSON.stringify(rhymes)},`,
+  `"tones": ${JSON.stringify(tones)}}`,
   "",
 ].join("\n"));
 console.log(`categories: ${categories.length} groups, ${categories.flatMap(([, subs]) => subs).length} ` +
-  `sub-categories; initials: ${initials.length} + 零聲母; rhymes: ${rhymes.length}`);
+  `sub-categories; initials: ${initials.length} + 零聲母; rhymes: ${rhymes.length}; tones: ${tones.length}`);

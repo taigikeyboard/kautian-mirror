@@ -355,7 +355,7 @@ function syllableRows(entries, { initials, rhymes }) {
 }
 
 // dist/data/browse.json: { categories: [[parent, [[moeId, name, [entryId]]]]] (MOE's tree; ids in
-// 分類索引 order), initials / rhymes / tones: the ones syllables use, MOE order ("" = 零聲母, last), syllables: [[reading (pá), initial ("" = 零聲母), rhyme, tone, [[hanzi, [entryId]]]]] }.
+// 分類索引 order), syllables: [[reading (pá), initial ("" = 零聲母), rhyme, tone, [[hanzi, [entryId]]]]] }.
 // Ids only: the pages take hanzi / readings / gloss from the search index.
 export function browseData(entries, labels) {
   const byName = new Map();
@@ -372,13 +372,16 @@ export function browseData(entries, labels) {
     return [moeId, name, byName.get(name).sort(byIndexOrder).map((item) => item.id)];
   })]);
   const syllables = syllableRows(entries, labels);
-  // the 聲母 / 韻母 some syllable has, in MOE's order (零聲母 "" last)
-  const used = (index) => new Set(syllables.map((row) => row[index]));
-  const [usedInitials, usedRhymes] = [used(1), used(2)];
-  const initials = [...labels.initials, ""].filter((initial) => usedInitials.has(initial));
-  const rhymes = labels.rhymes.filter((rhyme) => usedRhymes.has(rhyme));
-  const tones = [...used(3)].sort((a, b) => a - b);
-  return { categories, initials, rhymes, tones, syllables };
+  // the sidebar links every labelled 聲母 / 韻母 / 聲調 (src/browse.js browseNav): none may lead
+  // nowhere, and every syllable must be reachable (split() already throws on an unlabelled 聲母 / 韻母)
+  for (const [index, list] of [[1, labels.initials], [2, labels.rhymes], [3, labels.tones]]) {
+    const used = new Set(syllables.map((row) => row[index]));
+    const unused = list.filter((value) => !used.has(value));
+    if (unused.length) throw new Error(`聲韻調索引: no syllable has ${unused.join(", ")}; rerun scripts/fetch-index-labels.mjs`);
+  }
+  const unlabelledTone = syllables.find((row) => !labels.tones.includes(row[3]));
+  if (unlabelledTone) throw new Error(`聲韻調索引: syllable ${unlabelledTone[0]} has a tone MOE does not index; rerun scripts/fetch-index-labels.mjs`);
+  return { categories, syllables };
 }
 
 // published site root, same as og:url in src/index.html

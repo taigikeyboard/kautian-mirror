@@ -28,17 +28,17 @@ Live: <https://taigikeyboard.tw/kautian-mirror/>
   copy images), and a link to the same
   entry on the official site (new tab)
 - Shareable URLs: `?q=<query>` for a result list (`&mode=entry|taigi|mandarin|fulltext` for a search type), `?id=<entry id>` for an entry (same ids as the
-  official site), `?index=hunlui` / `?lui=<official category id>` for the 分類索引 and
-  `?index=siannuntiau` / `?siann=<聲母, ling = 零聲母>` / `?un=<韻母>` / `?tiau=<聲調>` for the 聲韻調索引
-  (built from the ODS; category tree and 聲母 / 韻母 order from `data/index-labels.json`, refreshed by
+  official site), `?lui=<official category id>` for a 分類索引 page and
+  `?siann=<聲母, ling = 零聲母>` / `?un=<韻母>` / `?tiau=<聲調>` for a 聲韻調索引 page
+  (built from the ODS; category tree and 聲母 / 韻母 / 聲調 order from `data/index-labels.json`, refreshed by
   `npm run build:index-labels`)
 - Left sidebar (collapsed by default; the top-left button docks it on wide screens, a drawer on phones;
   groups fold under their titles, as on taigikeyboard.tw/web/):
   外觀 (自動 / 淺色 / 暗色), 字型 (系統, 粉圓, 芫荽, 源樣明體, 源樣烏體 — the taigikeyboard roster,
   CJK-subset by `scripts/subset-fonts.sh`), ㄜ 對應 or switch (off: a typed Zhuyin ㄜ reads as ㄛ, or readings
   left out), 白話字 / 方音符號 switches, dropdown switches (釋義, 俗語,
-  異用字, 例句, 又唸作／合音唸作 — the `?q=` results page always lists everything), 索引 links
-  (分類索引, 聲韻調索引), 其他資源 links
+  異用字, 例句, 又唸作／合音唸作 — the `?q=` results page always lists everything), 分類索引 (every
+  category, one flat list) and 聲韻調索引 (聲母 / 韻母 / 聲調) links, 其他資源 links
   (the project's apps, 簿仔紙, converter, 教典鬥搜揣, 台語群眾辭典 — new tab, following
   `taigikeyboard.tw/web/`) and the 收藏 list. Settings and 收藏 live in this browser's
   localStorage only
