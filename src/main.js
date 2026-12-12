@@ -9,8 +9,7 @@ import { createBookmarks } from "./bookmarks.js";
 import { createExampleSearch } from "./example-search.js";
 import { MATCH, createFullTextSearch } from "./fulltext-search.js";
 import { DEFINITIONS_PATH, EXAMPLES_PATH, BROWSE_PATH, INDEX_PATH, bucketOf, shardPath } from "./data-paths.js";
-import { browseNav, browsePage, browseRoute } from "./browse.js";
-import indexLabels from "../data/index-labels.json" with { type: "json" };
+import { browseNav, browsePage, browseRoute, routeParams } from "./browse.js";
 import { initSettings } from "./settings.js";
 import { initSidebar } from "./sidebar.js";
 import { allOnly, filterChoices } from "./reading-filter.js";
@@ -55,14 +54,19 @@ function renderBookmarks() {
 const bookmarks = createBookmarks(localArea, renderBookmarks);
 
 // sidebar 分類索引 / 聲韻調索引 / 疊字索引 links (a few KB, bundled); the open page's link is marked on every navigation
-const { categoryLinks, phonology, patternLinks } = browseNav(indexLabels);
+const { categoryLinks, phonology, patternLinks } = browseNav();
 document.getElementById("category-index").append(categoryLinks);
 document.getElementById("phonology-index").append(phonology);
 document.getElementById("pattern-index").append(patternLinks);
-const indexLinks = document.querySelectorAll(".index-nav a");
-function markIndexLinks() {
-  for (const link of indexLinks) {
-    if (link.getAttribute("href") === location.search) link.setAttribute("aria-current", "page");
+// each sidebar link with its parameters, parsed once
+const indexLinks = [...document.querySelectorAll(".index-nav a")]
+  .map((link) => [link, [...new URLSearchParams(link.getAttribute("href"))]]);
+// a link is current when the index page shown (browse: its route, null on any other page) has all
+// its parameters: ?siann=p&un=a marks 聲母 p and 韻母 a
+function markIndexLinks(browse) {
+  const shown = browse ? routeParams(browse) : new URLSearchParams();
+  for (const [link, linkParams] of indexLinks) {
+    if (linkParams.every(([key, value]) => shown.get(key) === value)) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
 }
@@ -295,14 +299,14 @@ function route({ isPush = false } = {}) {
   const params = new URLSearchParams(location.search);
   currentEntryId = params.has("id") ? Number(params.get("id")) : null;
   renderBookmarks();
-  markIndexLinks();
-  if (params.has("id")) return showEntry(params.get("id"));
   const query = params.get("q")?.trim();
+  const browse = params.has("id") || query ? null : browseRoute(params);
+  markIndexLinks(browse);
+  if (params.has("id")) return showEntry(params.get("id"));
   if (query) {
     setSearchMode(pageMode());
     return showResults(query, searchMode);
   }
-  const browse = browseRoute(params);
   if (browse) {
     input.value = "";
     return showBrowse(browse, { scrollsToTop: isPush });

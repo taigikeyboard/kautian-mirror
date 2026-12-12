@@ -45,8 +45,9 @@ built from bundled data/index-labels.json (now with tones); open page's link mar
 - planning.md grounded-in-code: build-time derivation in the existing entry build; one lazy JSON like
   examples.json / definitions.json; rows reuse engine `entryResults` + render `resultRow`.
 - code-review-rules §2: no second copy of hanzi/tl/gloss — index file holds ids only.
-- Deliberately not adopted: runtime scraping of MOE; MOE's intermediate 聲母×韻母 page level (`?siann=p`
-  lists all p syllables grouped by rhyme, = MOE 「所有的聲母p」); 附錄 categories; sitemap entries.
+- Deliberately not adopted: runtime scraping of MOE; 附錄 categories; sitemap entries.
+- MOE's page levels adopted 2026-12-12 (user: 照建議做): `?siann=p` = chips of its 韻母 (`?un=` → 聲調,
+  `?tiau=` → 韻母), each chip → `?siann=p&un=a` list; `&all=1` = the grouped list (MOE 「所有的聲母p」).
 
 # Independent dictionary updates
 
