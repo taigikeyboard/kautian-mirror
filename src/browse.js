@@ -1,10 +1,12 @@
 // 分類索引 / 聲韻調索引 / 疊字索引: the sidebar links (data/index-labels.json, the 語音差異-only
 // 韻母 / 聲調 of src/index-extras.js, the patterns of src/pattern-index.js) and the pages they open
 // in the main column (data/browse.json, see build-entries browseData).
-// URLs: ?lui=<MOE id>, ?siann= / ?un= / ?tiau=, ?tiap=<pattern>.
+// URLs: ?lui=<MOE id>, ?tiap=<pattern>, and any of ?siann= / ?un= / ?tiau= combined
+// (?siann=p&un=a), with &all=1 for the whole list of one part.
 import { el, entryHref, resultRow, rowList, searchHref } from "./render.js";
 import { DIALECT_RHYMES, DIALECT_TONES } from "./index-extras.js";
 import { PATTERNS } from "./pattern-index.js";
+import indexLabels from "../data/index-labels.json" with { type: "json" };
 
 // the empty initial's label and URL value (MOE links 零聲母 as ling too)
 const ZERO_INITIAL = "ling";
@@ -12,15 +14,35 @@ const ZERO_INITIAL_LABEL = "零聲母";
 const initialLabel = (initial) => initial || ZERO_INITIAL_LABEL;
 const initialValue = (initial) => initial || ZERO_INITIAL;
 
+// syllable parts in URL and title order; each one's value in a browse.json syllable row
+// [reading, initial, rhyme, tone, chars], and its page title
+const SYLLABLE_PARTS = ["siann", "un", "tiau"];
+const PART_VALUE = { siann: (s) => initialValue(s[1]), un: (s) => s[2], tiau: (s) => String(s[3]) };
+const PART_TITLE = {
+  siann: (value) => (value === ZERO_INITIAL ? ZERO_INITIAL_LABEL : `聲母 ${value}`),
+  un: (value) => `韻母 ${value}`,
+  tiau: (value) => `第${value}調`,
+};
+
+// ?siann=p&un=a for { siann: "p", un: "a" }, parts in SYLLABLE_PARTS order
+const syllableHref = (parts) =>
+  `?${SYLLABLE_PARTS.filter((kind) => kind in parts).map((kind) => `${kind}=${encodeURIComponent(parts[kind])}`).join("&")}`;
+
 // the index page a URL names, or null for any other page
 export function browseRoute(params) {
   if (params.has("lui")) return { lui: Number(params.get("lui")) };
   if (params.has("tiap")) return { tiap: params.get("tiap") };
-  for (const kind of ["siann", "un", "tiau"]) {
-    if (params.has(kind)) return { kind, value: params.get(kind) };
-  }
-  return null;
+  const parts = Object.fromEntries(SYLLABLE_PARTS.filter((kind) => params.has(kind)).map((kind) => [kind, params.get(kind)]));
+  const count = Object.keys(parts).length;
+  // &all=1 means something on a one-part page only; a combined page is a whole list already
+  return count ? { parts, all: count === 1 && params.has("all") } : null;
 }
+
+// a route's URL parameters, as the sidebar links spell them (marking the open page's links)
+export const routeParams = (route) => new URLSearchParams(route.parts ?? route);
+
+// MOE's 韻母 then the 語音差異-only ones: sidebar order and 韻母 chip order
+const RHYMES = [...indexLabels.rhymes, ...DIALECT_RHYMES];
 
 function linkList(className, links) {
   const list = el("div", className);
@@ -34,9 +56,9 @@ function linkList(className, links) {
 
 // sidebar contents: the 分類 under their 大類 labels (not foldable), the 聲母 / 韻母 / 聲調
 // (MOE's lists plus the 語音差異-only ones), and the 疊字 patterns
-export function browseNav({ categories, initials, rhymes: moeRhymes, tones: moeTones }) {
-  const rhymes = [...moeRhymes, ...DIALECT_RHYMES];
-  const tones = [...moeTones, ...DIALECT_TONES].sort((a, b) => a - b);
+export function browseNav() {
+  const { categories, initials } = indexLabels;
+  const tones = [...indexLabels.tones, ...DIALECT_TONES].sort((a, b) => a - b);
   const categoryLinks = document.createDocumentFragment();
   for (const [parent, subs] of categories) {
     categoryLinks.append(el("div", "index-nav-label", parent),
@@ -45,11 +67,11 @@ export function browseNav({ categories, initials, rhymes: moeRhymes, tones: moeT
   const phonology = document.createDocumentFragment();
   phonology.append(
     el("div", "index-nav-label", "聲母"),
-    linkList("index-links", [...initials, ""].map((initial) => [initialLabel(initial), `?siann=${initialValue(initial)}`])),
+    linkList("index-links", [...initials, ""].map((initial) => [initialLabel(initial), syllableHref({ siann: initialValue(initial) })])),
     el("div", "index-nav-label", "韻母"),
-    linkList("index-links", rhymes.map((rhyme) => [rhyme, `?un=${encodeURIComponent(rhyme)}`])),
+    linkList("index-links", RHYMES.map((rhyme) => [rhyme, syllableHref({ un: rhyme })])),
     el("div", "index-nav-label", "聲調"),
-    linkList("index-links", tones.map((tone) => [`第${tone}調`, `?tiau=${tone}`])));
+    linkList("index-links", tones.map((tone) => [`第${tone}調`, syllableHref({ tiau: tone })])));
   const patternLinks = linkList("index-links", PATTERNS.map((pattern) => [pattern, `?tiap=${pattern}`]));
   return { categoryLinks, phonology, patternLinks };
 }
@@ -82,36 +104,71 @@ function syllableRow([reading, , , , chars]) {
   return row;
 }
 
-// every syllable with one 聲母 / 韻母 / 聲調, grouped by the part the page does not fix
-// (a 聲母 page by 韻母, the others by 聲母). 語音差異 syllables list on every page they fit; the
-// pages of the 韻母 / 聲調 MOE does not index (all 語音差異) say so.
-function syllablePage(syllables, { kind, value }) {
-  const page = {
-    siann: { matches: (s) => initialValue(s[1]) === value, groupOf: (s) => s[2],
-      title: (s) => (s[1] ? `聲母 ${s[1]}` : ZERO_INITIAL_LABEL) },
-    un: { matches: (s) => s[2] === value, groupOf: (s) => initialLabel(s[1]), title: () => `韻母 ${value}` },
-    tiau: { matches: (s) => String(s[3]) === value, groupOf: (s) => initialLabel(s[1]), title: () => `第${value}調` },
-  }[kind];
-  const isDialectPage = (kind === "un" && DIALECT_RHYMES.includes(value)) ||
-    (kind === "tiau" && DIALECT_TONES.includes(Number(value)));
-  const rows = syllables.filter(page.matches);
-  if (!rows.length) return null;
-  const title = page.title(rows[0]);
+// one part's page, as on MOE: the part it combines with as chips, each opening the two-part list,
+// then a link to the whole list. Per page kind: the chip part, its noun, its chip order, and the
+// chip label from a sample syllable — plain 韻母 on a 聲母 page; elsewhere with the tone mark
+// (the sample's reading less its 聲母: pā → ā)
+const withToneMark = ([reading, initial]) => reading.slice(initial.length);
+const CHIP = {
+  siann: { part: "un", noun: "韻母", order: (rhyme) => RHYMES.indexOf(rhyme), label: (s) => s[2] },
+  un: { part: "tiau", noun: "聲調", order: Number, label: withToneMark },
+  tiau: { part: "un", noun: "韻母", order: (rhyme) => RHYMES.indexOf(rhyme), label: withToneMark },
+};
+const allTitle = (title) => `所有的${title}`;
+
+function chipPage(rows, kind, value, title) {
+  const chip = CHIP[kind];
+  const samples = new Map();
+  for (const syllable of rows) {
+    const chipValue = PART_VALUE[chip.part](syllable);
+    if (!samples.has(chipValue)) samples.set(chipValue, syllable);
+  }
+  const chips = [...samples].sort(([a], [b]) => chip.order(a) - chip.order(b)).map(([chipValue, sample]) =>
+    [chip.label(sample), syllableHref({ [kind]: value, [chip.part]: chipValue })]);
   const frag = document.createDocumentFragment();
-  frag.append(el("h2", "index-title", title));
-  if (isDialectPage) frag.append(el("p", "index-note", "音讀來自詞目的「語音差異」"));
+  frag.append(el("p", "index-summary", `符合「${title}」的字詞攏總${chips.length}種${chip.noun}`),
+    linkList("syllable-chips", chips));
+  const all = el("a", "index-all", allTitle(title));
+  all.href = `${syllableHref({ [kind]: value })}&all=1`;
+  frag.append(all);
+  return frag;
+}
+
+// syllable rows; one part's whole list (&all=1) grouped by the part it does not fix (a 聲母 page
+// by 韻母, the others by 聲母), a two- or three-part list as is
+function syllableList(rows, kinds) {
+  const groupOf = kinds.length > 1 ? null : kinds[0] === "siann" ? (s) => s[2] : (s) => initialLabel(s[1]);
+  const frag = document.createDocumentFragment();
   let group = null;
   for (const syllable of rows) {
-    if (page.groupOf(syllable) !== group) {
-      group = page.groupOf(syllable);
+    if (groupOf && groupOf(syllable) !== group) {
+      group = groupOf(syllable);
       frag.append(el("h3", "index-group", group));
     }
     frag.append(syllableRow(syllable));
   }
-  return { node: frag, title };
+  return frag;
 }
 
-// { node, title } for the route, or null when it names nothing (unknown category, syllable part or pattern)
+// the syllables with the route's parts: chips for one part, else the list. 語音差異 syllables list
+// on every page they fit; pages of a 韻母 / 聲調 MOE does not index (all 語音差異) say so.
+function syllablePage(syllables, { parts, all }) {
+  const kinds = SYLLABLE_PARTS.filter((kind) => kind in parts);
+  const rows = syllables.filter((syllable) => kinds.every((kind) => PART_VALUE[kind](syllable) === parts[kind]));
+  if (!rows.length) return null;
+  const title = kinds.map((kind) => PART_TITLE[kind](parts[kind])).join(" ");
+  const pageTitle = all ? allTitle(title) : title;
+  const frag = document.createDocumentFragment();
+  frag.append(el("h2", "index-title", pageTitle));
+  if (DIALECT_RHYMES.includes(parts.un) || DIALECT_TONES.includes(Number(parts.tiau))) {
+    frag.append(el("p", "index-note", "音讀來自詞目的「語音差異」"));
+  }
+  frag.append(kinds.length === 1 && !all ? chipPage(rows, kinds[0], parts[kinds[0]], title) : syllableList(rows, kinds));
+  return { node: frag, title: pageTitle };
+}
+
+// { node, title } for the route, or null when it names nothing (unknown category, syllable part or
+// pattern)
 export function browsePage(route, { categories, syllables, patterns }, rowsFor) {
   if (route.lui !== undefined) return categoryPage(categories, route.lui, rowsFor);
   if (route.tiap !== undefined) return patternPage(patterns, route.tiap, rowsFor);

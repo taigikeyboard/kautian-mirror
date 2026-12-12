@@ -29,7 +29,8 @@ Live: <https://taigikeyboard.tw/kautian-mirror/>
   entry on the official site (new tab)
 - Shareable URLs: `?q=<query>` for a result list (`&mode=entry|taigi|mandarin|fulltext` for a search type), `?id=<entry id>` for an entry (same ids as the
   official site), `?lui=<official category id>` for a 分類索引 page and
-  `?siann=<聲母, ling = 零聲母>` / `?un=<韻母>` / `?tiau=<聲調>` for a 聲韻調索引 page, `?tiap=<AA|ABB|…>` for a 疊字索引 page
+  `?siann=<聲母, ling = 零聲母>` / `?un=<韻母>` / `?tiau=<聲調>` for a 聲韻調索引 page (combinable,
+  e.g. `?siann=p&un=a`; `&all=1` lists every syllable of one part), `?tiap=<AA|ABB|…>` for a 疊字索引 page
   (built from the ODS; category tree and 聲母 / 韻母 / 聲調 order from `data/index-labels.json`, refreshed by
   `npm run build:index-labels`; the 韻母 and 第6調 that only 語音差異 readings use — ir, er, or … —
   from `src/index-extras.js`; their 語音差異 syllables also list on the 聲母 and other 韻母 / 聲調 pages; 疊字 patterns from
