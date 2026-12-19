@@ -14,12 +14,13 @@ const syllable = (reading) => data.syllables.find((row) => row[0] === reading);
 test("fullData_categories_matchTheOfficialTree", () => {
   assert.equal(data.categories.length, 23);
   assert.equal(subCategories.length, 103);
-  // official /hunlui/1/: 有55筆
   assert.deepEqual(subCategories.find(([moeId]) => moeId === 1).slice(0, 2), [1, "天文"]);
-  assert.equal(subCategories.find(([moeId]) => moeId === 1)[2].length, 55);
-  // official pages list 24,644 links; MOE ODS refresh of 2026-12-07 filled the last 4 empty 分類
-  // (13701 → 46, 13916 → 45 + 46, 13943 → 48)
-  assert.equal(subCategories.reduce((sum, [, , ids]) => sum + ids.length, 0), 24644);
+  // every non-附錄 entry is listed under each 分類 it carries; counted from the entries because
+  // MOE keeps filling in 分類, so a pinned total fails the daily build on correct data
+  for (const [, name, ids] of subCategories) {
+    const expected = [...entries.values()].filter((entry) => entry.type !== "附錄" && entry.category?.split(",").includes(name));
+    assert.deepEqual([...ids].sort((a, b) => a - b), expected.map((entry) => entry.id).sort((a, b) => a - b), name);
+  }
 });
 
 test("fullData_category_listsMainEntriesBeforeSharedWords", () => {
