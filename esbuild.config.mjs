@@ -10,7 +10,7 @@ const options = {
   format: "esm",
   minify: true,
   outfile: "dist/app.js",
-  banner: { js: "/*! kautian-mirror (MIT) — see licenses/ */" },
+  banner: { js: "/*! kautian-mirror (Apache-2.0) — see licenses/ */" },
   target: ["es2022"],
   logLevel: "info",
 };
@@ -31,7 +31,7 @@ cpSync("vendor/taigi-converter/jf-openhuninn-2.1.ttf", "dist/fonts/jf-openhuninn
 // settings-panel typefaces, the taigikeyboard roster (芫荽, 源樣明體, 源樣烏體; SIL OFL 1.1),
 // CJK-subset by scripts/subset-fonts.sh
 cpSync("fonts", "dist/fonts", { recursive: true, filter: (path) => !path.endsWith(".txt") });
-// ship the MIT and OFL license texts with the bundle
+// ship the Apache-2.0 and OFL license texts with the bundle
 mkdirSync("dist/licenses", { recursive: true });
 cpSync("LICENSE", "dist/licenses/kautian-mirror.txt");
 cpSync("fonts/OFL-1.1.txt", "dist/licenses/fonts-OFL-1.1.txt");

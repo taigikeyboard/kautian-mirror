@@ -120,7 +120,7 @@ entry page into `data/comparison-links.json`. Rerun it after an ODS update (dele
 
 ## License
 
-The source code is MIT licensed. Dictionary content originates from the Ministry of Education
+The source code is licensed under the Apache License 2.0. Dictionary content originates from the Ministry of Education
 dictionary (text and word audio; mp3 files are served unmodified) and is redistributed under
 [CC BY-ND 3.0 TW](https://creativecommons.org/licenses/by-nd/3.0/tw/).
 Han characters use [jf open 粉圓](https://github.com/justfont/open-huninn-font) (SIL OFL 1.1),

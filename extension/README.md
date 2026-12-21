@@ -45,7 +45,7 @@ Checks use the same daily 09:00 Asia/Taipei boundary as the site. If the browser
 the check runs on first use afterwards, once per daily window.
 Searches remain local, and data-only updates do not require an extension release.
 
-The source code is MIT licensed. The headword data originates from the Ministry of
+The source code is licensed under the Apache License 2.0. The headword data originates from the Ministry of
 Education dictionary and is redistributed under
 [CC BY-ND 3.0 TW](https://creativecommons.org/licenses/by-nd/3.0/tw/).
 
