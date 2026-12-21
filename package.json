@@ -4,7 +4,7 @@
   "private": true,
   "description": "Standalone search site and browser extension for the MOE Dictionary of Frequently-Used Taiwan Taiwanese.",
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "engines": {
     "node": ">=22"
   },
