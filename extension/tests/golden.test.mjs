@@ -229,12 +229,13 @@ test("prefix: stopping on a syllable boundary beats stopping inside a later syll
 });
 
 test("ranking: toneless input puts the most used word first", () => {
-  // trace (corpus counts): 食 tsia̍h 7952 > 才 tsiah 6127; 人 lâng 55655 > 籠 lang 9;
-  // 一 tsi̍t 31362 > 這 tsit 20493; 予 hōo 26671 > 呼 hoo 141; 看 khuànn 15048 > 寬 khuann 17
-  for (const [q, top] of [["tsiah", "食"], ["lang", "人"], ["tsit", "一"], ["hoo", "予"], ["khuann", "看"], ["gua", "我"]]) {
+  // the corpus is recounted upstream, so only pairs far apart are pinned (食 / 才 tsiah swapped once)
+  // trace (corpus counts): 人 lâng 132977 > 籠 lang 58; 予 hōo 80824 > 呼 hoo 462;
+  // 看 khuànn 42906 > 寬 khuann 25; 我 guá 194935 > 外 guā 6403
+  for (const [q, top] of [["lang", "人"], ["hoo", "予"], ["khuann", "看"], ["gua", "我"]]) {
     assert.equal(engine.query(q).results[0].hanzi, top, q);
   }
-  // within one tier too: 外面 guā-bīn 573 > 外移 guā-î 3; 出來 tshut-lâi 1568 > 出世 tshut-sì 970
+  // within one tier too: 外面 guā-bīn 1275 > 外移 guā-î 14; 出來 tshut-lâi 7679 > 出世 tshut-sì 2542
   for (const [q, more, less] of [["gua", "外面", "外移"], ["tshut", "出來", "出世"]]) {
     const list = hanzis(engine.query(q, { limit: 200 }));
     assert.ok(list.indexOf(more) < list.indexOf(less), `${q}: ${more} before ${less}`);

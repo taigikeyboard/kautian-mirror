@@ -24,6 +24,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # code tests, on the committed data snapshot: their expected words, counts and ranks stay true
+  # until someone commits a new snapshot, so an upstream data update can't fail them
+  test:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Init submodule
+        run: git submodule update --init vendor/taigi-converter
+      - run: npm ci
+      - run: npm run build:index
+      - run: npm test
+
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -75,7 +94,8 @@ jobs:
         if: steps.upstream.outputs.deploy == 'true'
         env:
           UPSTREAM_FETCHED: "true"
-      - run: npm test
+      # completeness of the fresh upstream data
+      - run: npm run test:data
         if: steps.upstream.outputs.deploy == 'true'
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -84,7 +104,7 @@ jobs:
           path: dist
 
   deploy:
-    needs: build
+    needs: [test, build]
     if: needs.build.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     permissions:
