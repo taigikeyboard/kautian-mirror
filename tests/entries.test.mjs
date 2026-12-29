@@ -1,13 +1,8 @@
-// Entry-page data build: fixture-level joins + full-data coverage against the search index.
+// Entry-page data build: fixture-level joins.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import {
-  buildEntries, readSheets, serializeShard, shardEntries, ODS_PATH, ROOT, SEARCH_INDEX_PATH,
-} from "../scripts/build-entries.mjs";
-import { audioPath, bucketOf } from "../src/data-paths.js";
-import { FLAG } from "../extension/src/search/engine.js";
+import { buildEntries, serializeShard, shardEntries } from "../scripts/build-entries.mjs";
+import { bucketOf } from "../src/data-paths.js";
 import { parseComparisons } from "../scripts/fetch-comparisons.mjs";
 
 const header = ["header"];
@@ -30,14 +25,6 @@ const fixture = {
   義項tuì詞目反義: [header, ["100", "一", "數目。", "50", "刀仔"]],
   詞目tuì詞目近義: [header, ["1", "一", "49", "八"], ["1", "一", "49", "八"]],
 };
-
-// MOE's zip holds a file for every 羅馬字音檔檔名 cell; a much smaller dist/audio means a broken or
-// partial release, which must not deploy with most play buttons gone
-test("fullData_audio_coversTheOdsRecordings", { skip: !existsSync(join(ROOT, "dist/audio")) && "run `npm run build:audio` first" }, () => {
-  const recorded = readSheets(ODS_PATH)["詞目"].slice(1).filter((r) => (r[5] || "").trim() === `${r[0]}(1)`);
-  const missing = recorded.filter((r) => !existsSync(join(ROOT, "dist", audioPath(Number(r[0])))));
-  assert.ok(missing.length <= recorded.length * 0.01, `dist/audio lacks ${missing.length} of ${recorded.length} recordings, first ${missing[0]?.[0]}`);
-});
 
 test("buildEntries_publishedTypesOnly_skipsUnlistedSynonymEntries", () => {
   const entries = buildEntries(fixture);
@@ -157,21 +144,6 @@ test("bucketOf_idsShareShardPer500", () => {
   assert.equal(bucketOf(500), 1);
   const buckets = shardEntries(buildEntries(fixture));
   assert.deepEqual(Object.keys(buckets.get(0)), ["1", "49", "60"]);
-});
-
-test("fullData_everySearchIndexId_hasAnEntryPage", { skip: !existsSync(SEARCH_INDEX_PATH) && "run `npm run build:index` first" }, () => {
-  const entries = buildEntries(readSheets(ODS_PATH));
-  const index = JSON.parse(readFileSync(SEARCH_INDEX_PATH, "utf8"));
-  const missing = [...new Set(index.id)].filter((id) => !entries.has(id));
-  assert.deepEqual(missing, []);
-});
-
-// entries sharing a form (恩 【白】in/un + 【文】un, five 附錄 東區) each need their own row
-test("fullData_everyEntryPage_hasAnOwnSearchIndexRow", { skip: !existsSync(SEARCH_INDEX_PATH) && "run `npm run build:index` first" }, () => {
-  const entries = buildEntries(readSheets(ODS_PATH));
-  const index = JSON.parse(readFileSync(SEARCH_INDEX_PATH, "utf8"));
-  const indexed = new Set(index.id.filter((_, i) => !(index.flags[i] & FLAG.ALIAS)));
-  assert.deepEqual([...entries.keys()].filter((id) => !indexed.has(id)), []);
 });
 
 test("parseComparisons_entities_decodedOnce", () => {

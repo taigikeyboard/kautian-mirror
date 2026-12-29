@@ -63,7 +63,7 @@ make audio     # optional: MOE word mp3 → dist/audio/ (300 MB download, cached
 make sync-data # optional: kautian.csv + kautian.ods + word_unigrams.tsv ← taigikeyboard main
 make build     # dist/: search index, entry shards (data/entries/<id/500>.json), sitemap, app bundle;
                # extension/dist/: extension bundle
-make test      # site + extension tests
+make test      # site + extension tests, on the committed data snapshot
 make package   # extension store zip → extension/kautian-extension.zip
 make serve     # http://127.0.0.1:8000
 ```
@@ -83,8 +83,15 @@ when MOE is unreachable.
 [taigikeyboard](https://github.com/taigikeyboard/taigikeyboard) (`dictionary/sources/official/kautian/data/`).
 `extension/word_unigrams.tsv` is its corpus word counts (`dictionary/shared/data/`): search results
 rank more used words first.
-`make sync-data` fetches one commit from taigikeyboard `main`, rebuilds and tests locally.
-It does not change the extension version, commit, push, or create a release.
+`make sync-data` fetches one commit from taigikeyboard `main`, rebuilds and checks
+the data locally (`npm run test:data`). It does not change the extension version, commit, push, or create a release.
+
+## Tests and data
+
+The three input files in `extension/` are a snapshot, and `make test` expects its exact words, counts
+and ranks. The deployment runs those tests on the snapshot and only `tests/data.test.mjs` on the fresh
+upstream data: nothing truncated, every entry searchable, recordings present. Upstream edits therefore
+do not fail the daily run. After `make sync-data`, run `make test` before committing the new snapshot.
 
 ## Data updates
 

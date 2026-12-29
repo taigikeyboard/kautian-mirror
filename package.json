@@ -21,6 +21,7 @@
     "publish:data": "node scripts/publish-data.mjs",
     "serve": "node esbuild.config.mjs --serve",
     "test": "node --test \"tests/*.test.mjs\" \"extension/tests/*.test.mjs\"",
+    "test:data": "node --test tests/data.test.mjs",
     "bench": "node extension/tests/bench.mjs",
     "package:ext": "npm run build && cd extension && rm -f kautian-extension.zip && zip -q kautian-extension.zip manifest.json icons/icon16.png icons/icon32.png icons/icon48.png icons/icon128.png dist/background.js dist/content.js dist/content.css data/kautian.min.json options/options.html options/options.css options/options.js && ls -la kautian-extension.zip"
   },
